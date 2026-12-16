@@ -743,6 +743,7 @@ public:
     bool            bPreventDisplaySleep;
     bool            bUseSMTC;
     int             iReloadAfterLongPause;
+    bool            bForce1xFor50_60Fps; // play 50-60 fps videos at 1x and lock the speed while they play
     bool            bGraphCloseShowDialog;
     int             iGraphCloseTimeoutSec;
     bool            bOpenRecPanelWhenOpeningDevice;

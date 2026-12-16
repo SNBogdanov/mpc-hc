@@ -719,6 +719,8 @@ protected:
     int         m_audioTrackCount = 0;
 
     double m_dSpeedRate;
+    double m_dSpeedRateBeforeFpsCap; // speed to restore on the next file after a 50-60 fps file was forced to 1x
+    bool m_bSpeedCappedForFps;       // current 50-60 fps file is forced to 1x and its speed is locked
     double m_ZoomX, m_ZoomY, m_PosX, m_PosY;
     int m_AngleX, m_AngleY, m_AngleZ;
     int m_iDefRotation;
@@ -855,6 +857,9 @@ public:
     ULONGLONG lastSeekStart;
     ULONGLONG lastSeekFinish;
     void SetPlayingRate(double rate);
+    bool IsHighFpsVideo();
+    bool IsHighFpsSpeedForced();
+    void ApplyHighFpsSpeedLimitForNewFile();
 
     int SetupAudioStreams();
     int SetupSubtitleStreams();
@@ -1577,6 +1582,7 @@ public:
 
     UINT GetNormalPresetCS() const;
     void ApplyTimeOnSeekBarChange();
+    void ApplyHighFpsSpeedLimitChange();
     void ApplyCustomPresetChange();
     void ApplyStartupPreset();
     int m_nActiveViewPreset = 0; // command id of the last-applied view preset, 0 = none (#3256)

@@ -293,6 +293,7 @@ CAppSettings::CAppSettings()
     , bPreventDisplaySleep(true)
     , bUseSMTC(false)
     , iReloadAfterLongPause(0)
+    , bForce1xFor50_60Fps(false)
     , bGraphCloseShowDialog(true)
     , iGraphCloseTimeoutSec(15)
     , bOpenRecPanelWhenOpeningDevice(true)
@@ -1384,6 +1385,7 @@ void CAppSettings::SaveSettings(bool write_full_history /* = false */)
     pApp->WriteProfileInt(IDS_R_SETTINGS, IDS_RS_PREVENT_DISPLAY_SLEEP, bPreventDisplaySleep);
     pApp->WriteProfileInt(IDS_R_SETTINGS, IDS_RS_USE_SMTC, bUseSMTC);
     pApp->WriteProfileInt(IDS_R_SETTINGS, IDS_RS_RELOAD_AFTER_LONG_PAUSE, iReloadAfterLongPause);
+    pApp->WriteProfileInt(IDS_R_SETTINGS, IDS_RS_FORCE_1X_FOR_50_60_FPS, bForce1xFor50_60Fps);
     pApp->WriteProfileInt(IDS_R_SETTINGS, IDS_RS_GRAPH_CLOSE_SHOW_DIALOG, bGraphCloseShowDialog);
     pApp->WriteProfileInt(IDS_R_SETTINGS, IDS_RS_GRAPH_CLOSE_TIMEOUT, iGraphCloseTimeoutSec);
     pApp->WriteProfileInt(IDS_R_SETTINGS, IDS_RS_OPEN_REC_PANEL_WHEN_OPENING_DEVICE, bOpenRecPanelWhenOpeningDevice);
@@ -2446,6 +2448,7 @@ void CAppSettings::LoadSettings()
     bPreventDisplaySleep = !!pApp->GetProfileInt(IDS_R_SETTINGS, IDS_RS_PREVENT_DISPLAY_SLEEP, TRUE);
     bUseSMTC = !!pApp->GetProfileInt(IDS_R_SETTINGS, IDS_RS_USE_SMTC, FALSE);
     iReloadAfterLongPause = pApp->GetProfileInt(IDS_R_SETTINGS, IDS_RS_RELOAD_AFTER_LONG_PAUSE, 0);
+    bForce1xFor50_60Fps = !!pApp->GetProfileInt(IDS_R_SETTINGS, IDS_RS_FORCE_1X_FOR_50_60_FPS, FALSE);
     bGraphCloseShowDialog = !!pApp->GetProfileInt(IDS_R_SETTINGS, IDS_RS_GRAPH_CLOSE_SHOW_DIALOG, TRUE);
     iGraphCloseTimeoutSec = pApp->GetProfileInt(IDS_R_SETTINGS, IDS_RS_GRAPH_CLOSE_TIMEOUT, 15);
     bOpenRecPanelWhenOpeningDevice = pApp->GetProfileInt(IDS_R_SETTINGS, IDS_RS_OPEN_REC_PANEL_WHEN_OPENING_DEVICE, TRUE);

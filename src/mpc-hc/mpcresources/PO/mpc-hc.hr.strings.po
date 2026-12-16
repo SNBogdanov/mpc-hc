@@ -5260,6 +5260,12 @@ msgid ""
 " option (continue without terminating the player)."
 msgstr ""
 
+msgctxt "IDS_PPAGEADVANCED_FORCE_1X_FOR_50_60_FPS"
+msgid ""
+"Force 1x playback for 50-60 fps videos; the speed cannot be changed while "
+"they play, and the previous speed is restored on the next file."
+msgstr ""
+
 msgctxt "IDS_REPLAYGAIN_MODE_OFF"
 msgid "Off"
 msgstr ""

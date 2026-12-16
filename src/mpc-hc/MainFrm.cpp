@@ -953,6 +953,8 @@ CMainFrame::CMainFrame()
     , m_iDVDTitle(0)
     , m_bDVDStillOn(false)
     , m_dSpeedRate(1.0)
+    , m_dSpeedRateBeforeFpsCap(1.0)
+    , m_bSpeedCappedForFps(false)
     , m_ZoomX(1.0)
     , m_ZoomY(1.0)
     , m_PosX(0.5)
@@ -4757,6 +4759,9 @@ LRESULT CMainFrame::OnFilePostOpenmedia(WPARAM wParam, LPARAM lParam)
     }
 
     MediaTransportControlSetMedia();
+
+    // honour the forced 1x speed for 50-60 fps files and restore the previous speed on the next file
+    ApplyHighFpsSpeedLimitForNewFile();
 
     // start playback if requested
     m_bFirstPlay = true;
@@ -10575,8 +10580,15 @@ void CMainFrame::OnPlayStop(bool is_closing)
 
         if (!m_fEndOfStream) {
             const CAppSettings& cfg = AfxGetAppSettings();
-            m_dSpeedRate = (cfg.iWindowPreset >= 1 && cfg.dSpeedRate >= 0.05 && cfg.dSpeedRate <= 16.0)
-                               ? cfg.dSpeedRate : 1.0;
+            const double restored = (cfg.iWindowPreset >= 1 && cfg.dSpeedRate >= 0.05 && cfg.dSpeedRate <= 16.0)
+                                        ? cfg.dSpeedRate : 1.0;
+            if (m_bSpeedCappedForFps) {
+                // keep 1x for this file; the restored speed applies to the next file
+                m_dSpeedRateBeforeFpsCap = restored;
+                m_dSpeedRate = 1.0;
+            } else {
+                m_dSpeedRate = restored;
+            }
         }
 
         if (m_fFrameSteppingActive) {
@@ -10941,9 +10953,111 @@ void CMainFrame::OnUpdatePlaySeek(CCmdUI* pCmdUI)
     pCmdUI->Enable(fEnable);
 }
 
+bool CMainFrame::IsHighFpsVideo()
+{
+    if (GetPlaybackMode() != PM_FILE || m_fAudioOnly || !m_pGB) {
+        return false;
+    }
+
+    // The renderer only learns the frame rate from the first sample, so read the
+    // connected video pin media types: the last video output is the decoder output
+    // feeding the renderer (same method AutoChangeMonitorMode uses).
+    double fps = 0.0;
+    REFERENCE_TIME rtTimePerFrame = 0;
+    BeginEnumFilters(m_pGB, pEF, pBF) {
+        BeginEnumPins(pBF, pEP, pPin) {
+            CMediaTypeEx mt;
+            PIN_DIRECTION dir;
+            if (SUCCEEDED(pPin->QueryDirection(&dir)) && dir == PINDIR_OUTPUT &&
+                    SUCCEEDED(pPin->ConnectionMediaType(&mt)) &&
+                    ExtractAvgTimePerFrame(&mt, rtTimePerFrame) && rtTimePerFrame > 0) {
+                fps = 10000000.0 / rtTimePerFrame;
+            }
+        }
+        EndEnumPins;
+    }
+    EndEnumFilters;
+
+    if (fps <= 0.0 && m_pCAP) {
+        fps = m_pCAP->GetFPS();
+    }
+
+    // 50 Hz (PAL) and 60 Hz (NTSC, including 59.94) sources: at 2x they exceed a 60 Hz display
+    return fps >= 49.5 && fps <= 60.5;
+}
+
+bool CMainFrame::IsHighFpsSpeedForced()
+{
+    return AfxGetAppSettings().bForce1xFor50_60Fps && IsHighFpsVideo();
+}
+
+void CMainFrame::ApplyHighFpsSpeedLimitForNewFile()
+{
+    if (m_bSpeedCappedForFps) {
+        // restore the speed that the previous 50-60 fps file replaced
+        m_dSpeedRate = m_dSpeedRateBeforeFpsCap;
+        m_bSpeedCappedForFps = false;
+    }
+
+    if (IsHighFpsSpeedForced()) {
+        m_dSpeedRateBeforeFpsCap = m_dSpeedRate;
+        m_dSpeedRate = 1.0;
+        m_bSpeedCappedForFps = true;
+    }
+}
+
+void CMainFrame::ApplyHighFpsSpeedLimitChange()
+{
+    if (GetLoadState() != MLS::LOADED || GetPlaybackMode() != PM_FILE || !m_pMS) {
+        return;
+    }
+
+    const bool forced = IsHighFpsSpeedForced();
+    double newRate = m_dSpeedRate;
+    if (forced) {
+        if (m_bSpeedCappedForFps) {
+            return;
+        }
+        newRate = 1.0;
+    } else {
+        if (!m_bSpeedCappedForFps) {
+            return;
+        }
+        newRate = m_dSpeedRateBeforeFpsCap;
+    }
+
+    if (newRate != m_dSpeedRate && GetMediaState() != State_Stopped) {
+        if (FAILED(m_pMS->SetRate(newRate))) {
+            return;
+        }
+    }
+
+    if (forced) {
+        m_dSpeedRateBeforeFpsCap = m_dSpeedRate;
+        m_bSpeedCappedForFps = true;
+    } else {
+        m_bSpeedCappedForFps = false;
+    }
+    m_dSpeedRate = newRate;
+
+    CString strODSMessage;
+    strODSMessage.Format(IDS_OSD_SPEED, m_dSpeedRate);
+    m_OSD.DisplayMessage(OSD_TOPRIGHT, strODSMessage);
+    m_media_trans_control.SetPlaybackRate(m_dSpeedRate);
+    MediaTransportControlUpdateTimeline(true);
+}
+
 void CMainFrame::SetPlayingRate(double rate)
 {
     if (GetLoadState() != MLS::LOADED) {
+        return;
+    }
+    if (m_bSpeedCappedForFps) {
+        // speed is locked at 1x while a 50-60 fps file is forced to normal speed
+        CString strODSMessage;
+        strODSMessage.Format(IDS_OSD_SPEED, m_dSpeedRate);
+        m_OSD.DisplayMessage(OSD_TOPRIGHT, strODSMessage);
+        m_media_trans_control.SetPlaybackRate(m_dSpeedRate);
         return;
     }
     HRESULT hr = E_FAIL;
@@ -11083,6 +11197,11 @@ void CMainFrame::OnPlayChangeRate(UINT nID)
 
 void CMainFrame::OnUpdatePlayChangeRate(CCmdUI* pCmdUI)
 {
+    if (m_bSpeedCappedForFps) {
+        pCmdUI->Enable(false);
+        return;
+    }
+
     bool fEnable = false;
 
     if (GetLoadState() == MLS::LOADED) {
@@ -11154,6 +11273,10 @@ void CMainFrame::OnPlayResetRate()
     if (GetLoadState() != MLS::LOADED) {
         return;
     }
+    if (m_bSpeedCappedForFps) {
+        // speed is locked at 1x while a 50-60 fps file is forced to normal speed
+        return;
+    }
 
     HRESULT hr = E_FAIL;
 
@@ -11181,7 +11304,7 @@ void CMainFrame::OnPlayResetRate()
 
 void CMainFrame::OnUpdatePlayResetRate(CCmdUI* pCmdUI)
 {
-    pCmdUI->Enable(GetLoadState() == MLS::LOADED);
+    pCmdUI->Enable(GetLoadState() == MLS::LOADED && !m_bSpeedCappedForFps);
 }
 
 void CMainFrame::SetAudioDelay(REFERENCE_TIME rtShift)

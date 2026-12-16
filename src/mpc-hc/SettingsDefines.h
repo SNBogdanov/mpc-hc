@@ -120,6 +120,7 @@
 #define IDS_RS_PREVENT_DISPLAY_SLEEP        _T("PreventDisplaySleep")
 #define IDS_RS_USE_SMTC                     _T("UseSMTC")
 #define IDS_RS_RELOAD_AFTER_LONG_PAUSE      _T("ReloadAfterLongPause")
+#define IDS_RS_FORCE_1X_FOR_50_60_FPS       _T("Force1xFor50_60Fps")
 #define IDS_RS_GRAPH_CLOSE_SHOW_DIALOG      _T("GraphCloseShowDialog")
 #define IDS_RS_GRAPH_CLOSE_TIMEOUT          _T("GraphCloseTimeoutSec")
 #define IDS_RS_OPEN_REC_PANEL_WHEN_OPENING_DEVICE _T("OpenRecordingPanelWhenOpeningDevice")

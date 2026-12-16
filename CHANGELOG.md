@@ -7,6 +7,10 @@ Changes in this fork of MPC-HC (`SNBogdanov/mpc-hc`) relative to upstream
 
 ### Added
 
+- Optional forced 1x playback for 50-60 fps videos: the advanced setting
+  "Force 1x playback for 50-60 fps videos" plays such files at normal speed,
+  locks speed changes while they play and restores the previous speed for the
+  next file.
 - Trusted playlist duration: a fixed total time taken from MediaInfo or a saved
   playlist can be shown instead of the filter graph's own duration. (`09901cfd2`)
 - Background probe that waits for a paused file to become readable again before

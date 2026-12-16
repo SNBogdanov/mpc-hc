@@ -4346,6 +4346,7 @@ BEGIN
     IDS_PPAGEADVANCED_GRP_WATCHED "Watched files"
     IDS_PPAGEADVANCED_GRAPH_CLOSE_SHOW_DIALOG "Show a dialog when closing the filter graph times out. When disabled, the player continues automatically without terminating."
     IDS_PPAGEADVANCED_GRAPH_CLOSE_TIMEOUT "Seconds before the graph close timeout dialog automatically chooses the safe option (continue without terminating the player)."
+    IDS_PPAGEADVANCED_FORCE_1X_FOR_50_60_FPS "Force 1x playback for 50-60 fps videos; the speed cannot be changed while they play, and the previous speed is restored on the next file."
     IDS_REPLAYGAIN_MODE_OFF "Off"
     IDS_REPLAYGAIN_MODE_TRACK "Track"
     IDS_REPLAYGAIN_MODE_ALBUM "Album"
