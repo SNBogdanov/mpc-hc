@@ -21,6 +21,7 @@
 
 #include "stdafx.h"
 #include "mplayerc.h"
+#include "MainFrm.h"
 #include "PPageAccelTbl.h"
 #include "AppSettings.h"
 
@@ -101,6 +102,7 @@ CPPageAccelTbl::CPPageAccelTbl()
     , filterTimerID(0)
     , sortDirection(HDF_SORTUP)
     , m_fGlobalMedia(FALSE)
+    , m_fGlobalBossKey(FALSE)
 {
 }
 
@@ -867,6 +869,7 @@ void CPPageAccelTbl::DoDataExchange(CDataExchange* pDX)
     DDX_Check(pDX, IDC_CHECK1, m_fWinLirc);
     DDX_Control(pDX, IDC_EDIT3, filterEdit);
     DDX_Check(pDX, IDC_CHECK2, m_fGlobalMedia);
+    DDX_Check(pDX, IDC_CHECK3, m_fGlobalBossKey);
 }
 
 BEGIN_MESSAGE_MAP(CPPageAccelTbl, CPPageBase)
@@ -914,6 +917,7 @@ BOOL CPPageAccelTbl::OnInitDialog()
     m_fWinLirc = s.fWinLirc;
     m_WinLircAddr = s.strWinLircAddr;
     m_fGlobalMedia = s.fGlobalMedia;
+    m_fGlobalBossKey = s.fGlobalBossKey;
 
     CString text;
     text.Format(IDS_STRING_COLON, _T("WinLIRC"));
@@ -1017,6 +1021,11 @@ BOOL CPPageAccelTbl::OnApply()
         s.WinLircClient.Connect(m_WinLircAddr);
     }
     s.fGlobalMedia = !!m_fGlobalMedia;
+    s.fGlobalBossKey = !!m_fGlobalBossKey;
+    if (CMainFrame* pMainFrame = AfxGetMainFrame()) {
+        pMainFrame->UpdateGlobalBossKeyHook();
+        pMainFrame->BroadcastBossKeySettings();
+    }
 
     AfxGetMyApp()->RegisterHotkeys();
 

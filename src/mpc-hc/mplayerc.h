@@ -46,6 +46,7 @@
 
 #define MPC_WND_CLASS_NAME L"MediaPlayerClassicW"
 #define MPC_RECOVERY_MUTEX_NAME L"MediaPlayerClassicW_RedirectRecovery"
+#define MPC_INSTANCE_INFO_MSG_NAME L"MPC-HC.InstanceInfo"
 
 // define the default logo we use
 #define DEF_LOGO IDF_LOGO3
@@ -138,7 +139,7 @@ class CMPlayerCApp : public CWinAppEx
 
     ATL::CMutex m_mutexOneInstance;
 
-    enum class RedirectResult { Redirected, OpenNormally, ExitSilently };
+    enum class RedirectResult { Redirected, OpenNormally, OpenNewInstance, ExitSilently };
 
     CAtlList<CString> m_cmdln;
     // Latched from the switches once they are parsed, rather than read from
@@ -148,7 +149,7 @@ class CMPlayerCApp : public CWinAppEx
     CShellDropTargetServer m_shellDropTargetServer;
     void PreProcessCommandLine();
     bool SendCommandLine(HWND hWnd);
-    HWND FindOtherInstance();
+    void PrepareTargetWindow(HWND hWnd);
     RedirectResult RedirectToOtherInstance();
     UINT GetVKFromAppCommand(UINT nAppCommand);
 

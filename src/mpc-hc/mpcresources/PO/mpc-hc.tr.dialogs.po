@@ -887,6 +887,10 @@ msgctxt "IDD_PPAGEACCELTBL_IDC_CHECK2"
 msgid "Global Media Keys"
 msgstr "Kapsamlı Medya Kısayolları"
 
+msgctxt "IDD_PPAGEACCELTBL_IDC_CHECK3"
+msgid "Global Boss Keys"
+msgstr ""
+
 msgctxt "IDD_PPAGEACCELTBL_IDC_BUTTON1"
 msgid "Select All"
 msgstr "Tümünü seç"
@@ -1873,6 +1877,24 @@ msgstr "Lütfen bekleyin ve önümüzdeki 30 saniye boyunca başka dosya açmay�
 msgctxt "IDD_REDIRECT_WAIT_DLG_IDCANCEL"
 msgid "Open new window"
 msgstr "Yeni pencere aç"
+
+msgctxt "IDD_INSTANCE_CHOOSER_CAPTION"
+msgid "Select MPC-HC window"
+msgstr ""
+
+msgctxt "IDD_INSTANCE_CHOOSER_IDC_STATIC"
+msgid ""
+"Several MPC-HC windows are open. Select the window that should receive the "
+"files:"
+msgstr ""
+
+msgctxt "IDD_INSTANCE_CHOOSER_IDOK"
+msgid "OK"
+msgstr ""
+
+msgctxt "IDD_INSTANCE_CHOOSER_IDCANCEL"
+msgid "Cancel"
+msgstr ""
 
 msgctxt "IDD_PPAGETHEME_IDC_STATIC1"
 msgid "Theme"

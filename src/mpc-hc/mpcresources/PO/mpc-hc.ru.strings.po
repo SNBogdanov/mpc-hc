@@ -2463,6 +2463,10 @@ msgctxt "IDS_AG_BOSS_KEY"
 msgid "Boss key"
 msgstr "Босс-клавиша"
 
+msgctxt "IDS_AG_BOSS_KEY_RESTORE"
+msgid "Boss key restore"
+msgstr "Восстановление после босс-клавиши"
+
 msgctxt "IDS_MPLAYERC_77"
 msgid "Player Menu"
 msgstr "Меню проигрывателя"
@@ -5407,6 +5411,18 @@ msgid ""
 "\n"
 "Click No to open a new window and leave it running."
 msgstr ""
+
+msgctxt "IDS_INSTANCE_CHOOSER_PRESET"
+msgid "Preset %d"
+msgstr "Пресет %d"
+
+msgctxt "IDS_INSTANCE_CHOOSER_NO_PRESET"
+msgid "No preset"
+msgstr "Без пресета"
+
+msgctxt "IDS_INSTANCE_CHOOSER_UNKNOWN_PRESET"
+msgid "Preset unknown"
+msgstr "Пресет неизвестен"
 
 msgctxt "IDS_PPAGEADVANCED_NEXT_FILE_SORT_BY_DATE"
 msgid ""

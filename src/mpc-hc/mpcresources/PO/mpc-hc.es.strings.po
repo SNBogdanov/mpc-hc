@@ -2526,6 +2526,10 @@ msgctxt "IDS_AG_BOSS_KEY"
 msgid "Boss key"
 msgstr "Tecla del jefe"
 
+msgctxt "IDS_AG_BOSS_KEY_RESTORE"
+msgid "Boss key restore"
+msgstr ""
+
 msgctxt "IDS_MPLAYERC_77"
 msgid "Player Menu"
 msgstr "Menú del reproductor"
@@ -5506,6 +5510,18 @@ msgstr ""
 "La primera instancia de MPC-HC no responde.\n"
 "Haga clic en Sí para cerrarla y continuar en esta ventana. Se perderán los ajustes y el historial que aún no se hayan guardado.\n"
 "Haga clic en No para abrir una nueva ventana y dejar la anterior en ejecución."
+
+msgctxt "IDS_INSTANCE_CHOOSER_PRESET"
+msgid "Preset %d"
+msgstr ""
+
+msgctxt "IDS_INSTANCE_CHOOSER_NO_PRESET"
+msgid "No preset"
+msgstr ""
+
+msgctxt "IDS_INSTANCE_CHOOSER_UNKNOWN_PRESET"
+msgid "Preset unknown"
+msgstr ""
 
 msgctxt "IDS_PPAGEADVANCED_NEXT_FILE_SORT_BY_DATE"
 msgid ""

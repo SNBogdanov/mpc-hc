@@ -195,6 +195,92 @@ static UINT s_uTaskbarRestart = RegisterWindowMessage(_T("TaskbarCreated"));
 static UINT WM_NOTIFYICON = RegisterWindowMessage(_T("MYWM_NOTIFYICON"));
 static UINT s_uTBBC = RegisterWindowMessage(_T("TaskbarButtonCreated"));
 static UINT WM_MPCAPI_INT = RegisterWindowMessage(MPCAPI_INT_MESSAGE_NAME);
+static UINT s_uInstanceInfo = RegisterWindowMessageW(MPC_INSTANCE_INFO_MSG_NAME);
+
+namespace {
+    struct BossKeyShortcut {
+        DWORD vk;
+        BYTE mods;
+        UINT cmd;
+        bool isDown;
+    };
+    constexpr int BOSS_KEY_SHORTCUT_COUNT = 2;
+
+    HWND s_hBossKeyWnd = nullptr;
+    BossKeyShortcut s_bossKeyShortcuts[BOSS_KEY_SHORTCUT_COUNT] = {};
+    int s_nBossKeyShortcuts = 0;
+
+    struct BossKeysChangeData {
+        DWORD globalEnabled;
+        DWORD hideVk;
+        DWORD hideMods;
+        DWORD restoreVk;
+        DWORD restoreMods;
+    };
+    constexpr DWORD BOSS_KEYS_COPYDATA_ID = 0x6ABE52;
+
+    struct BossKeyNotifyContext {
+        HWND sender;
+        const COPYDATASTRUCT* cds;
+    };
+
+    BOOL CALLBACK EnumBossKeyNotifyProc(HWND hWnd, LPARAM lParam)
+    {
+        wchar_t className[64] = {};
+        if (GetClassNameW(hWnd, className, _countof(className)) == 0 || wcscmp(className, MPC_WND_CLASS_NAME) != 0) {
+            return TRUE;
+        }
+        auto* ctx = reinterpret_cast<BossKeyNotifyContext*>(lParam);
+        if (hWnd != ctx->sender) {
+            DWORD_PTR result = 0;
+            SendMessageTimeoutW(hWnd, WM_COPYDATA, 0, reinterpret_cast<LPARAM>(ctx->cds),
+                                SMTO_ABORTIFHUNG | SMTO_BLOCK, 500, &result);
+        }
+        return TRUE;
+    }
+
+    LRESULT CALLBACK BossKeyHookProc(int nCode, WPARAM wParam, LPARAM lParam)
+    {
+        if (nCode == HC_ACTION && lParam) {
+            const KBDLLHOOKSTRUCT* pKey = reinterpret_cast<const KBDLLHOOKSTRUCT*>(lParam);
+            const bool bDown = (wParam == WM_KEYDOWN || wParam == WM_SYSKEYDOWN);
+            const bool bUp = (wParam == WM_KEYUP || wParam == WM_SYSKEYUP);
+            if (bDown || bUp) {
+                bool bCtrl = false;
+                bool bAlt = false;
+                bool bShift = false;
+                if (bDown) {
+                    // Compare modifiers exactly with the shortcut assigned in Options -> Keys
+                    bCtrl = (GetAsyncKeyState(VK_CONTROL) & 0x8000) != 0;
+                    bAlt = (GetAsyncKeyState(VK_MENU) & 0x8000) != 0;
+                    bShift = (GetAsyncKeyState(VK_SHIFT) & 0x8000) != 0;
+                }
+                for (int i = 0; i < s_nBossKeyShortcuts; i++) {
+                    BossKeyShortcut& sc = s_bossKeyShortcuts[i];
+                    if (pKey->vkCode != sc.vk) {
+                        continue;
+                    }
+                    if (bUp) {
+                        sc.isDown = false;
+                        continue;
+                    }
+                    if (bCtrl == ((sc.mods & FCONTROL) != 0) &&
+                            bAlt == ((sc.mods & FALT) != 0) &&
+                            bShift == ((sc.mods & FSHIFT) != 0)) {
+                        if (!sc.isDown) {
+                            sc.isDown = true;
+                            if (s_hBossKeyWnd) {
+                                PostMessageW(s_hBossKeyWnd, WM_COMMAND, sc.cmd, 0);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        // The key is never consumed, so it stays available to other applications
+        return CallNextHookEx(nullptr, nCode, wParam, lParam);
+    }
+}
 
 CMainFrame::PlaybackRateMap CMainFrame::filePlaybackRates = {
     { ID_PLAY_PLAYBACKRATE_025,  .25f},
@@ -330,6 +416,7 @@ BEGIN_MESSAGE_MAP(CMainFrame, CFrameWnd)
 
     ON_REGISTERED_MESSAGE(s_uTBBC, OnTaskBarThumbnailsCreate)
     ON_REGISTERED_MESSAGE(WM_MPCAPI_INT, OnApiIntMessage)
+    ON_REGISTERED_MESSAGE(s_uInstanceInfo, OnInstanceInfo)
 
     ON_WM_SETFOCUS()
     ON_WM_GETMINMAXINFO()
@@ -399,6 +486,7 @@ BEGIN_MESSAGE_MAP(CMainFrame, CFrameWnd)
     ON_MESSAGE(WM_DVB_EIT_DATA_READY, OnCurrentChannelInfoUpdated)
 
     ON_COMMAND(ID_BOSS, OnBossKey)
+    ON_COMMAND(ID_BOSS_RESTORE, OnBossKeyRestore)
 
     ON_COMMAND_RANGE(ID_STREAM_AUDIO_NEXT, ID_STREAM_AUDIO_PREV, OnStreamAudio)
     ON_COMMAND_RANGE(ID_STREAM_SUB_NEXT, ID_STREAM_SUB_PREV, OnStreamSub)
@@ -1240,6 +1328,7 @@ int CMainFrame::OnCreate(LPCREATESTRUCT lpCreateStruct)
 
     StartPreviewSeekThread();
     m_whisparrWatched.Start();
+    UpdateGlobalBossKeyHook();
 
     m_pSubtitlesProviders = std::make_unique<SubtitlesProviders>(this);
     m_wndSubtitlesDownloadDialog.Create(m_wndSubtitlesDownloadDialog.IDD, this);
@@ -1339,6 +1428,14 @@ LRESULT CMainFrame::OnLAVPropPageCallback(WPARAM, LPARAM lParam)
 
 void CMainFrame::OnDestroy()
 {
+    if (m_hBossKeyHook) {
+        UnhookWindowsHookEx(m_hBossKeyHook);
+        m_hBossKeyHook = nullptr;
+    }
+    if (s_hBossKeyWnd == m_hWnd) {
+        s_hBossKeyWnd = nullptr;
+        s_nBossKeyShortcuts = 0;
+    }
     m_whisparrWatched.Stop();
     StopPreviewSeekThread();
     WTSUnRegisterSessionNotification();
@@ -4577,6 +4674,12 @@ LRESULT CMainFrame::OnHelpPromptAddr(WPARAM wParam, LPARAM lParam)
     return 0;
 }
 
+LRESULT CMainFrame::OnInstanceInfo(WPARAM wParam, LPARAM lParam)
+{
+    // +1 so that 0 means "no answer" for instances that do not know this query
+    return static_cast<LRESULT>(AfxGetAppSettings().iWindowPreset + 1);
+}
+
 LRESULT CMainFrame::OnFilePostOpenmedia(WPARAM wParam, LPARAM lParam)
 {
     auto& s = AfxGetAppSettings();
@@ -5077,8 +5180,93 @@ void CMainFrame::OnFilePostClosemedia(bool bNextIsQueued/* = false*/)
     UpdateWindow(); // redraw
 }
 
+void CMainFrame::UpdateGlobalBossKeyHook()
+{
+    const CAppSettings& s = AfxGetAppSettings();
+
+    s_nBossKeyShortcuts = 0;
+    if (s.fGlobalBossKey) {
+        for (POSITION pos = s.wmcmds.GetHeadPosition(); pos;) {
+            const wmcmd& wc = s.wmcmds.GetNext(pos);
+            if ((wc.cmd == ID_BOSS || wc.cmd == ID_BOSS_RESTORE) && wc.key != 0 && s_nBossKeyShortcuts < BOSS_KEY_SHORTCUT_COUNT) {
+                BossKeyShortcut& sc = s_bossKeyShortcuts[s_nBossKeyShortcuts++];
+                sc.vk = wc.key;
+                sc.mods = wc.fVirt & (FCONTROL | FALT | FSHIFT);
+                sc.cmd = wc.cmd;
+                sc.isDown = false;
+            }
+        }
+    }
+
+    if (s_nBossKeyShortcuts > 0) {
+        s_hBossKeyWnd = m_hWnd;
+        if (!m_hBossKeyHook && m_hWnd) {
+            m_hBossKeyHook = SetWindowsHookExW(WH_KEYBOARD_LL, BossKeyHookProc, GetModuleHandleW(nullptr), 0);
+        }
+    } else {
+        if (m_hBossKeyHook) {
+            UnhookWindowsHookEx(m_hBossKeyHook);
+            m_hBossKeyHook = nullptr;
+        }
+        if (s_hBossKeyWnd == m_hWnd) {
+            s_hBossKeyWnd = nullptr;
+            s_nBossKeyShortcuts = 0;
+        }
+    }
+}
+
+void CMainFrame::BroadcastBossKeySettings()
+{
+    const CAppSettings& s = AfxGetAppSettings();
+
+    BossKeysChangeData data{};
+    data.globalEnabled = s.fGlobalBossKey ? 1u : 0u;
+    for (POSITION pos = s.wmcmds.GetHeadPosition(); pos;) {
+        const wmcmd& wc = s.wmcmds.GetNext(pos);
+        if (wc.cmd == ID_BOSS) {
+            data.hideVk = wc.key;
+            data.hideMods = wc.fVirt & (FCONTROL | FALT | FSHIFT);
+        } else if (wc.cmd == ID_BOSS_RESTORE) {
+            data.restoreVk = wc.key;
+            data.restoreMods = wc.fVirt & (FCONTROL | FALT | FSHIFT);
+        }
+    }
+
+    COPYDATASTRUCT cds{};
+    cds.dwData = BOSS_KEYS_COPYDATA_ID;
+    cds.cbData = sizeof(data);
+    cds.lpData = &data;
+    BossKeyNotifyContext ctx{ m_hWnd, &cds };
+    EnumWindows(EnumBossKeyNotifyProc, reinterpret_cast<LPARAM>(&ctx));
+}
+
 void CMainFrame::OnBossKey()
 {
+    const ULONGLONG now = GetTickCount64();
+    if (m_hBossKeyHook && now - m_ulLastBossKeyTick < 300) {
+        // the global hook and the local accelerator can deliver one key press twice
+        return;
+    }
+    m_ulLastBossKeyTick = now;
+
+    if (m_bBossKeyHidden) {
+        if (::IsIconic(m_hWnd) || !::IsWindowVisible(m_hWnd)) {
+            return; // already hidden; the restore command is a separate shortcut
+        }
+        m_bBossKeyHidden = false; // restored manually; hide again
+    }
+
+    const bool bWasFullScreen = IsFullScreenMode();
+    const bool bWasPlaying = GetMediaState() == State_Running;
+
+    m_bossKeyWindowPlacement.length = sizeof(m_bossKeyWindowPlacement);
+    if (!GetWindowPlacement(&m_bossKeyWindowPlacement)) {
+        m_bossKeyWindowPlacement.length = 0;
+    }
+    m_bBossKeyWasFullScreen = bWasFullScreen;
+    m_bBossKeyWasPlaying = bWasPlaying;
+    m_bBossKeyHidden = true;
+
     // Disable animation
     ANIMATIONINFO AnimationInfo;
     AnimationInfo.cbSize = sizeof(ANIMATIONINFO);
@@ -5087,8 +5275,10 @@ void CMainFrame::OnBossKey()
     AnimationInfo.iMinAnimate = 0;
     ::SystemParametersInfo(SPI_SETANIMATION, sizeof(ANIMATIONINFO), &AnimationInfo, 0);
 
-    SendMessage(WM_COMMAND, ID_PLAY_PAUSE);
-    if (IsFullScreenMode()) {
+    if (bWasPlaying) {
+        SendMessage(WM_COMMAND, ID_PLAY_PAUSE);
+    }
+    if (bWasFullScreen) {
         SendMessage(WM_COMMAND, ID_VIEW_FULLSCREEN);
     }
     SendMessage(WM_SYSCOMMAND, SC_MINIMIZE, -1);
@@ -5096,6 +5286,56 @@ void CMainFrame::OnBossKey()
     // Enable animation
     AnimationInfo.iMinAnimate = m_WindowAnimationType;
     ::SystemParametersInfo(SPI_SETANIMATION, sizeof(ANIMATIONINFO), &AnimationInfo, 0);
+}
+
+void CMainFrame::OnBossKeyRestore()
+{
+    const ULONGLONG now = GetTickCount64();
+    if (m_hBossKeyHook && now - m_ulLastBossRestoreTick < 300) {
+        // the global hook and the local accelerator can deliver one key press twice
+        return;
+    }
+    m_ulLastBossRestoreTick = now;
+
+    if (!m_bBossKeyHidden) {
+        return; // not hidden by the boss key
+    }
+    m_bBossKeyHidden = false;
+
+    if (!::IsIconic(m_hWnd) && ::IsWindowVisible(m_hWnd)) {
+        // restored manually in the meantime; nothing to restore
+        m_bBossKeyWasFullScreen = false;
+        m_bBossKeyWasPlaying = false;
+        return;
+    }
+
+    const bool bWasFullScreen = m_bBossKeyWasFullScreen;
+    const bool bWasPlaying = m_bBossKeyWasPlaying;
+    m_bBossKeyWasFullScreen = false;
+    m_bBossKeyWasPlaying = false;
+
+    if (bWasFullScreen) {
+        ShowWindow(SW_RESTORE);
+        if (!IsFullScreenMode()) {
+            SendMessage(WM_COMMAND, ID_VIEW_FULLSCREEN);
+        }
+    } else {
+        ShowWindow(SW_RESTORE);
+        if (m_bossKeyWindowPlacement.length == sizeof(WINDOWPLACEMENT)) {
+            WINDOWPLACEMENT wp = m_bossKeyWindowPlacement;
+            if (wp.showCmd == SW_SHOWMINIMIZED) {
+                wp.showCmd = SW_SHOWNORMAL;
+            }
+            SetWindowPlacement(&wp);
+        }
+    }
+
+    if (!::SetForegroundWindow(m_hWnd)) {
+        ::SwitchToThisWindow(m_hWnd, TRUE);
+    }
+    if (bWasPlaying) {
+        SendMessage(WM_COMMAND, ID_PLAY_PLAY);
+    }
 }
 
 void CMainFrame::ToolbarContextMenu(int iItem, int nIndex, CRect buttonRect) {
@@ -5541,6 +5781,42 @@ BOOL CMainFrame::OnCopyData(CWnd* pWnd, COPYDATASTRUCT* pCDS)
 
     if (USE_LOGGER(s)) {
         PLAYER_LOG(_T("CMainFrame::OnCopyData"));
+    }
+
+    if (pCDS->dwData == BOSS_KEYS_COPYDATA_ID) {
+        if (pCDS->cbData == sizeof(BossKeysChangeData) && pCDS->lpData) {
+            const BossKeysChangeData& data = *reinterpret_cast<const BossKeysChangeData*>(pCDS->lpData);
+            s.fGlobalBossKey = data.globalEnabled != 0;
+            for (POSITION pos = s.wmcmds.GetHeadPosition(); pos;) {
+                wmcmd& wc = s.wmcmds.GetAt(pos);
+                if (wc.cmd == ID_BOSS) {
+                    wc.key = static_cast<WORD>(data.hideVk);
+                    wc.fVirt = static_cast<BYTE>(data.hideMods);
+                } else if (wc.cmd == ID_BOSS_RESTORE) {
+                    wc.key = static_cast<WORD>(data.restoreVk);
+                    wc.fVirt = static_cast<BYTE>(data.restoreMods);
+                }
+                s.wmcmds.GetNext(pos);
+            }
+
+            if (s.hAccel) {
+                DestroyAcceleratorTable(s.hAccel);
+            }
+            CAtlArray<ACCEL> pAccel;
+            pAccel.SetCount(ACCEL_LIST_SIZE);
+            int accel_count = 0;
+            for (POSITION pos = s.wmcmds.GetHeadPosition(); pos;) {
+                ACCEL x = s.wmcmds.GetNext(pos);
+                if (x.key > 0) {
+                    pAccel[accel_count++] = x;
+                }
+            }
+            s.hAccel = CreateAcceleratorTable(pAccel.GetData(), accel_count);
+            m_hAccelTable = s.hAccel;
+
+            UpdateGlobalBossKeyHook();
+        }
+        return TRUE;
     }
 
     if (pCDS->dwData != 0x6ABE51 || pCDS->cbData < sizeof(DWORD)) {

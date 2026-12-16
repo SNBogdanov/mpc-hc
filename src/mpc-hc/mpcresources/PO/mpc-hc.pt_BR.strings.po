@@ -2502,6 +2502,10 @@ msgctxt "IDS_AG_BOSS_KEY"
 msgid "Boss key"
 msgstr "Tecla do Chefe"
 
+msgctxt "IDS_AG_BOSS_KEY_RESTORE"
+msgid "Boss key restore"
+msgstr ""
+
 msgctxt "IDS_MPLAYERC_77"
 msgid "Player Menu"
 msgstr "Menu do Player"
@@ -5469,6 +5473,18 @@ msgstr ""
 "Clique em Sim pra fechá-la e continuar nesta janela. Quaisquer configurações e histórico que ele ainda não tenha salvo serão perdidos. \n"
 "\n"
 "Clique em Não pra abrir uma nova janela e deixá-la em execução."
+
+msgctxt "IDS_INSTANCE_CHOOSER_PRESET"
+msgid "Preset %d"
+msgstr ""
+
+msgctxt "IDS_INSTANCE_CHOOSER_NO_PRESET"
+msgid "No preset"
+msgstr ""
+
+msgctxt "IDS_INSTANCE_CHOOSER_UNKNOWN_PRESET"
+msgid "Preset unknown"
+msgstr ""
 
 msgctxt "IDS_PPAGEADVANCED_NEXT_FILE_SORT_BY_DATE"
 msgid ""

@@ -2507,6 +2507,10 @@ msgctxt "IDS_AG_BOSS_KEY"
 msgid "Boss key"
 msgstr "Főnök gomb"
 
+msgctxt "IDS_AG_BOSS_KEY_RESTORE"
+msgid "Boss key restore"
+msgstr ""
+
 msgctxt "IDS_MPLAYERC_77"
 msgid "Player Menu"
 msgstr "Lejátszó menü"
@@ -5467,6 +5471,18 @@ msgstr ""
 "Kattintson az Igen gombra az ablak bezárásához és a munkavégzés folytatásához ebben az ablakban. Az ablakban még nem mentett beállítások és előzmények elvesznek..\n"
 "\n"
 "Kattintson a Nem gombra, az új ablak megnyitásához, és hagyja futni."
+
+msgctxt "IDS_INSTANCE_CHOOSER_PRESET"
+msgid "Preset %d"
+msgstr ""
+
+msgctxt "IDS_INSTANCE_CHOOSER_NO_PRESET"
+msgid "No preset"
+msgstr ""
+
+msgctxt "IDS_INSTANCE_CHOOSER_UNKNOWN_PRESET"
+msgid "Preset unknown"
+msgstr ""
 
 msgctxt "IDS_PPAGEADVANCED_NEXT_FILE_SORT_BY_DATE"
 msgid ""

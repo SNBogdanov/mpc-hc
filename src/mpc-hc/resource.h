@@ -227,6 +227,7 @@
 #define ID_HELP_TOOLBARIMAGES           942
 #define ID_HELP_ABOUT                   943
 #define ID_BOSS                         944
+#define ID_BOSS_RESTORE                 41718
 #define ID_DUMMYSEPARATOR               945
 #define ID_BUTTONSEP                    946
 #define ID_AFTERPLAYBACK_PLAYNEXT       947
@@ -674,6 +675,7 @@
 #define IDD_HISTORY                     20077
 #define IDD_COLORCONTROLS_DLG           20078
 #define IDD_REDIRECT_WAIT_DLG           20079
+#define IDD_INSTANCE_CHOOSER            20080
 #define IDB_DT_CB_96                    20050
 #define IDB_DT_CB_120                   20051
 #define IDB_DT_CB_144                   20052
@@ -1520,6 +1522,7 @@
 #define IDC_SPLITTER_CONF               41458
 #define IDC_VIDEO_DEC_CONF              41459
 #define IDC_AUDIO_DEC_CONF              41460
+#define IDC_INSTANCE_CHOOSER_LIST       22104
 #define IDS_NAVIGATE_BD_PLAYLISTS       41461
 #define IDS_NAVIGATE_PLAYLIST           41462
 #define IDS_NAVIGATE_CHAPTERS           41463
@@ -1895,6 +1898,10 @@
 #define IDS_PPAGEADVANCED_GRAPH_CLOSE_SHOW_DIALOG 58064
 #define IDS_PPAGEADVANCED_GRAPH_CLOSE_TIMEOUT 58065
 #define IDS_PPAGEADVANCED_FORCE_1X_FOR_50_60_FPS 58066
+#define IDS_INSTANCE_CHOOSER_PRESET     58067
+#define IDS_INSTANCE_CHOOSER_NO_PRESET  58068
+#define IDS_INSTANCE_CHOOSER_UNKNOWN_PRESET 58069
+#define IDS_AG_BOSS_KEY_RESTORE         58070
 #define IDS_REPLAYGAIN_MODE_OFF         58047
 #define IDS_REPLAYGAIN_MODE_TRACK       58048
 #define IDS_REPLAYGAIN_MODE_ALBUM       58049

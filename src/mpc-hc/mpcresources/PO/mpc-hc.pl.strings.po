@@ -2512,6 +2512,10 @@ msgctxt "IDS_AG_BOSS_KEY"
 msgid "Boss key"
 msgstr "Klawisz prezesa - ukrywa odtwarzacz"
 
+msgctxt "IDS_AG_BOSS_KEY_RESTORE"
+msgid "Boss key restore"
+msgstr ""
+
 msgctxt "IDS_MPLAYERC_77"
 msgid "Player Menu"
 msgstr "Menu odtwarzacza"
@@ -5473,6 +5477,18 @@ msgstr ""
 "Kliknij Tak, aby ją zamknąć i kontynuować w tym oknie. Wszystkie niezapisane ustawienia i historia zostaną utracone.\n"
 "\n"
 "Kliknij Nie, aby otworzyć nowe okno i pozostawić ją uruchomioną."
+
+msgctxt "IDS_INSTANCE_CHOOSER_PRESET"
+msgid "Preset %d"
+msgstr ""
+
+msgctxt "IDS_INSTANCE_CHOOSER_NO_PRESET"
+msgid "No preset"
+msgstr ""
+
+msgctxt "IDS_INSTANCE_CHOOSER_UNKNOWN_PRESET"
+msgid "Preset unknown"
+msgstr ""
 
 msgctxt "IDS_PPAGEADVANCED_NEXT_FILE_SORT_BY_DATE"
 msgid ""

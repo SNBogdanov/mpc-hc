@@ -54,6 +54,7 @@
 #define IDS_RS_SHOW_CURRENT_TIME_OSD        _T("ShowCurrentTimeInOSD")
 #define IDS_RS_LANGUAGE                     _T("InterfaceLanguage")
 #define IDS_RS_GLOBALMEDIA                  _T("UseGlobalMedia")
+#define IDS_RS_GLOBALBOSSKEY                _T("GlobalBossKey")
 #define IDS_RS_DXVAFILTERS                  _T("DXVAFilters")
 #define IDS_RS_FFMPEGFILTERS                _T("FFmpegFilters")
 #define IDS_RS_TITLEBARTEXTSTYLE            _T("TitleBarTextStyle")

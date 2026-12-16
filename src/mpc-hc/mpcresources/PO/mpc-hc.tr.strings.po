@@ -2504,6 +2504,10 @@ msgctxt "IDS_AG_BOSS_KEY"
 msgid "Boss key"
 msgstr "Acil durum"
 
+msgctxt "IDS_AG_BOSS_KEY_RESTORE"
+msgid "Boss key restore"
+msgstr ""
+
 msgctxt "IDS_MPLAYERC_77"
 msgid "Player Menu"
 msgstr "Oynatıcı Menüsü"
@@ -5467,6 +5471,18 @@ msgstr ""
 "Evet: Onu kapatıp bu pencerede devam et. (Kaydedilmemiş ayarlar ve geçmiş kaybolur.)\n"
 "\n"
 "Hayır: Yeni bir pencere aç ve diğerini kendi haline bırak."
+
+msgctxt "IDS_INSTANCE_CHOOSER_PRESET"
+msgid "Preset %d"
+msgstr ""
+
+msgctxt "IDS_INSTANCE_CHOOSER_NO_PRESET"
+msgid "No preset"
+msgstr ""
+
+msgctxt "IDS_INSTANCE_CHOOSER_UNKNOWN_PRESET"
+msgid "Preset unknown"
+msgstr ""
 
 msgctxt "IDS_PPAGEADVANCED_NEXT_FILE_SORT_BY_DATE"
 msgid ""

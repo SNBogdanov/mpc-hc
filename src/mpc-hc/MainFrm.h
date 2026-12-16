@@ -718,6 +718,14 @@ protected:
     int         m_loadedSubtitleTrackIndex = -1;
     int         m_audioTrackCount = 0;
 
+    HHOOK m_hBossKeyHook = nullptr;
+    ULONGLONG m_ulLastBossKeyTick = 0;
+    ULONGLONG m_ulLastBossRestoreTick = 0;
+    bool m_bBossKeyHidden = false;          // hidden by the boss key, ready to be restored
+    bool m_bBossKeyWasFullScreen = false;   // restore to fullscreen on the next boss key press
+    bool m_bBossKeyWasPlaying = false;      // resume playback on restore
+    WINDOWPLACEMENT m_bossKeyWindowPlacement = {};
+
     double m_dSpeedRate;
     double m_dSpeedRateBeforeFpsCap; // speed to restore on the next file after a 50-60 fps file was forced to 1x
     bool m_bSpeedCappedForFps;       // current 50-60 fps file is forced to 1x and its speed is locked
@@ -1084,6 +1092,7 @@ public:
     afx_msg LRESULT OnOpenMediaFailed(WPARAM wParam, LPARAM lParam);
     afx_msg LRESULT OnRunDeferredActions(WPARAM wParam, LPARAM lParam);
     afx_msg LRESULT OnHelpPromptAddr(WPARAM wParam, LPARAM lParam);
+    afx_msg LRESULT OnInstanceInfo(WPARAM wParam, LPARAM lParam);
     afx_msg LRESULT OnFileReadyProbe(WPARAM wParam, LPARAM lParam);
     afx_msg LRESULT OnFileDeleteWatched(WPARAM wParam, LPARAM lParam);
 
@@ -1094,6 +1103,7 @@ public:
     void OnFilePostClosemedia(bool bNextIsQueued = false);
 
     afx_msg void OnBossKey();
+    afx_msg void OnBossKeyRestore();
 
     void ToolbarContextMenu(int iItem, int nIndex, CRect buttonRect);
 
@@ -1583,6 +1593,8 @@ public:
     UINT GetNormalPresetCS() const;
     void ApplyTimeOnSeekBarChange();
     void ApplyHighFpsSpeedLimitChange();
+    void UpdateGlobalBossKeyHook();
+    void BroadcastBossKeySettings();
     void ApplyCustomPresetChange();
     void ApplyStartupPreset();
     int m_nActiveViewPreset = 0; // command id of the last-applied view preset, 0 = none (#3256)

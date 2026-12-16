@@ -2536,6 +2536,10 @@ msgctxt "IDS_AG_BOSS_KEY"
 msgid "Boss key"
 msgstr "Tasta Șef (Boss)"
 
+msgctxt "IDS_AG_BOSS_KEY_RESTORE"
+msgid "Boss key restore"
+msgstr ""
+
 msgctxt "IDS_MPLAYERC_77"
 msgid "Player Menu"
 msgstr "Meniul playerului"
@@ -5529,6 +5533,18 @@ msgstr ""
 "Fă clic pe Da pentru a o închide și pentru a continua în această fereastră. Orice setări și istoric pe care nu le-a salvat încă se vor pierde.\n"
 "\n"
 "Dă clic pe Nu pentru a deschide o fereastră nouă și a o lăsa să ruleze."
+
+msgctxt "IDS_INSTANCE_CHOOSER_PRESET"
+msgid "Preset %d"
+msgstr ""
+
+msgctxt "IDS_INSTANCE_CHOOSER_NO_PRESET"
+msgid "No preset"
+msgstr ""
+
+msgctxt "IDS_INSTANCE_CHOOSER_UNKNOWN_PRESET"
+msgid "Preset unknown"
+msgstr ""
 
 msgctxt "IDS_PPAGEADVANCED_NEXT_FILE_SORT_BY_DATE"
 msgid ""

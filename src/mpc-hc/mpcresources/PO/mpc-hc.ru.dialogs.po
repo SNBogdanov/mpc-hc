@@ -6,7 +6,7 @@
 # CoolCmd, 2023
 # Alexander Stankovich, 2026
 # Transifex sync (Studio), 2026
-# 
+#
 msgid ""
 msgstr ""
 "Project-Id-Version: MPC-HC\n"
@@ -14,10 +14,10 @@ msgstr ""
 "PO-Revision-Date: 2026-08-31 14:37+0000\n"
 "Last-Translator: Transifex sync (Studio)\n"
 "Language-Team: Russian (https://app.transifex.com/mpchc/teams/106126/ru/)\n"
+"Language: ru\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Language: ru\n"
 "Plural-Forms: nplurals=4; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<12 || n%100>14) ? 1 : n%10==0 || (n%10>=5 && n%10<=9) || (n%100>=11 && n%100<=14)? 2 : 3);\n"
 
 msgctxt "IDD_SELECTMEDIATYPE_CAPTION"
@@ -877,6 +877,10 @@ msgstr "Сочетания клавиш"
 msgctxt "IDD_PPAGEACCELTBL_IDC_CHECK2"
 msgid "Global Media Keys"
 msgstr "Глобальные мультимедийные клавиши"
+
+msgctxt "IDD_PPAGEACCELTBL_IDC_CHECK3"
+msgid "Global Boss Keys"
+msgstr "Глобальные босс-клавиши"
 
 msgctxt "IDD_PPAGEACCELTBL_IDC_BUTTON1"
 msgid "Select All"
@@ -1863,6 +1867,26 @@ msgstr ""
 msgctxt "IDD_REDIRECT_WAIT_DLG_IDCANCEL"
 msgid "Open new window"
 msgstr ""
+
+msgctxt "IDD_INSTANCE_CHOOSER_CAPTION"
+msgid "Select MPC-HC window"
+msgstr "Выбор окна MPC-HC"
+
+msgctxt "IDD_INSTANCE_CHOOSER_IDC_STATIC"
+msgid ""
+"Several MPC-HC windows are open. Select the window that should receive the "
+"files:"
+msgstr ""
+"Открыто несколько окон MPC-HC. Выберите окно, в которое нужно передать "
+"файлы:"
+
+msgctxt "IDD_INSTANCE_CHOOSER_IDOK"
+msgid "OK"
+msgstr "ОК"
+
+msgctxt "IDD_INSTANCE_CHOOSER_IDCANCEL"
+msgid "Cancel"
+msgstr "Отмена"
 
 msgctxt "IDD_PPAGETHEME_IDC_STATIC1"
 msgid "Theme"

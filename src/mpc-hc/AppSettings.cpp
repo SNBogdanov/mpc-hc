@@ -96,6 +96,7 @@ CAppSettings::CAppSettings()
     , hAccel(nullptr)
     , fWinLirc(false)
     , fGlobalMedia(true)
+    , fGlobalBossKey(false)
     , nLogoId(-1)
     , fLogoExternal(false)
     , fLogoColorProfileEnabled(false)
@@ -745,6 +746,7 @@ static constexpr wmcmd_base default_wmcmds[] = {
     { ID_NAVIGATE_MENU_BACK,                0, 0,                 IDS_AG_DVD_MENU_BACK },
     { ID_NAVIGATE_MENU_LEAVE,               0, 0,                 IDS_MPLAYERC_75 },
     { ID_BOSS,                            'B', 0,                 IDS_AG_BOSS_KEY },
+    { ID_BOSS_RESTORE,                      0, 0,                 IDS_AG_BOSS_KEY_RESTORE },
     { ID_MENU_PLAYER_SHORT,           VK_APPS, 0,                 IDS_MPLAYERC_77, 0, wmcmd::RUP },
     { ID_MENU_PLAYER_LONG,                  0, 0,                 IDS_MPLAYERC_78 },
     { ID_MENU_FILTERS,                      0, 0,                 IDS_AG_FILTERS_MENU },
@@ -1266,6 +1268,7 @@ void CAppSettings::SaveSettings(bool write_full_history /* = false */)
     pApp->WriteProfileInt(IDS_R_SETTINGS, IDS_RS_WINLIRC, fWinLirc);
     pApp->WriteProfileString(IDS_R_SETTINGS, IDS_RS_WINLIRCADDR, strWinLircAddr);
     pApp->WriteProfileInt(IDS_R_SETTINGS, IDS_RS_GLOBALMEDIA, fGlobalMedia);
+    pApp->WriteProfileInt(IDS_R_SETTINGS, IDS_RS_GLOBALBOSSKEY, fGlobalBossKey);
 
     pApp->WriteProfileInt(IDS_R_SETTINGS, IDS_RS_JUMPDISTS, nJumpDistS);
     pApp->WriteProfileInt(IDS_R_SETTINGS, IDS_RS_JUMPDISTM, nJumpDistM);
@@ -2218,6 +2221,7 @@ void CAppSettings::LoadSettings()
     strWinLircAddr = pApp->GetProfileString(IDS_R_SETTINGS, IDS_RS_WINLIRCADDR, _T("127.0.0.1:8765"));
     fWinLirc = !!pApp->GetProfileInt(IDS_R_SETTINGS, IDS_RS_WINLIRC, FALSE);
     fGlobalMedia = !!pApp->GetProfileInt(IDS_R_SETTINGS, IDS_RS_GLOBALMEDIA, TRUE);
+    fGlobalBossKey = !!pApp->GetProfileInt(IDS_R_SETTINGS, IDS_RS_GLOBALBOSSKEY, FALSE);
 
     nJumpDistS = pApp->GetProfileInt(IDS_R_SETTINGS, IDS_RS_JUMPDISTS, DEFAULT_JUMPDISTANCE_1);
     nJumpDistM = pApp->GetProfileInt(IDS_R_SETTINGS, IDS_RS_JUMPDISTM, DEFAULT_JUMPDISTANCE_2);

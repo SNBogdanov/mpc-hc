@@ -557,6 +557,7 @@ BEGIN
     LTEXT           "",IDC_STATICLINK,22,240,42,8
     EDITTEXT        IDC_EDIT1,68,238,103,13,ES_AUTOHSCROLL
     CONTROL         "Global Media Keys",IDC_CHECK2,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,5,258,192,8
+    CONTROL         "Global Boss Keys",IDC_CHECK3,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,5,272,230,8
     PUSHBUTTON      "Select All",IDC_BUTTON1,241,245,108,14
     PUSHBUTTON      "Reset Selected",IDC_BUTTON2,241,266,108,14
 END
@@ -1157,6 +1158,17 @@ BEGIN
     LTEXT           "Opening files is taking some time. Waiting for the first MPC-HC instance to respond.",IDC_STATIC,10,10,242,18
     LTEXT           "Please wait and do not open more files for the next 30 seconds.",IDC_STATIC,10,32,242,18
     PUSHBUTTON      "Open new window",IDCANCEL,166,55,86,14
+END
+
+IDD_INSTANCE_CHOOSER DIALOGEX 0, 0, 320, 185
+STYLE DS_SETFONT | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Select MPC-HC window"
+FONT 9, "Segoe UI", 400, 0, 0x1
+BEGIN
+    LTEXT           "Several MPC-HC windows are open. Select the window that should receive the files:",IDC_STATIC,10,10,300,18
+    LISTBOX         IDC_INSTANCE_CHOOSER_LIST,10,32,300,120,LBS_NOINTEGRALHEIGHT | LBS_NOTIFY | WS_VSCROLL | WS_HSCROLL | WS_TABSTOP | WS_BORDER
+    PUSHBUTTON      "OK",IDOK,198,158,56,14,BS_DEFPUSHBUTTON
+    PUSHBUTTON      "Cancel",IDCANCEL,260,158,56,14
 END
 
 IDD_PPAGETHEME DIALOGEX 0, 0, 356, 289
@@ -3396,6 +3408,7 @@ BEGIN
     IDS_AG_DVD_MENU_BACK    "DVD Menu Back"
     IDS_MPLAYERC_75         "DVD Menu Leave"
     IDS_AG_BOSS_KEY         "Boss key"
+    IDS_AG_BOSS_KEY_RESTORE "Boss key restore"
     IDS_MPLAYERC_77         "Player Menu"
     IDS_MPLAYERC_78         "Player Menu (full)"
     IDS_AG_FILTERS_MENU     "Filters Menu"
@@ -4357,6 +4370,9 @@ BEGIN
     IDS_AG_COLOR_CONTROLS   "Color Controls"
     IDC_COLOR_CONTROLS      "You can also open Color controls from the Play menu"
     IDS_REDIRECT_HUNG_INSTANCE "The first MPC-HC instance is not responding.\n\nClick Yes to close it and continue in this window. Any settings and history it has not yet saved will be lost.\n\nClick No to open a new window and leave it running."
+    IDS_INSTANCE_CHOOSER_PRESET "Preset %d"
+    IDS_INSTANCE_CHOOSER_NO_PRESET "No preset"
+    IDS_INSTANCE_CHOOSER_UNKNOWN_PRESET "Preset unknown"
 END
 
 STRINGTABLE

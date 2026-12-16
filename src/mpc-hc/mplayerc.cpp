@@ -29,6 +29,7 @@
 #include "FileAssoc.h"
 #include "FileVersionInfo.h"
 #include "Ifo.h"
+#include "InstanceChooserDlg.h"
 #include "MainFrm.h"
 #include "MhookHelper.h"
 #include "PPageFormats.h"
@@ -36,6 +37,7 @@
 #include "PathUtils.h"
 #include "RedirectWaitDlg.h"
 #include "Struct.h"
+#include "Translations.h"
 #include "UpdateChecker.h"
 #include "WebServer.h"
 #include "WinAPIUtils.h"
@@ -1515,13 +1517,81 @@ bool CMPlayerCApp::SendCommandLine(HWND hWnd)
     return !!SendMessageTimeoutW(hWnd, WM_COPYDATA, (WPARAM)nullptr, (LPARAM)&cds, SMTO_ABORTIFHUNG | SMTO_NOTIMEOUTIFNOTHUNG, 5000, nullptr);
 }
 
-HWND CMPlayerCApp::FindOtherInstance()
+struct OtherInstance {
+    HWND hWnd;
+    DWORD pid;
+    CString title;
+    int preset; // 0 = no window preset, -1 = unknown
+};
+
+static const UINT s_uInstanceInfoMsg = RegisterWindowMessageW(MPC_INSTANCE_INFO_MSG_NAME);
+
+static BOOL CALLBACK EnumOtherInstancesProc(HWND hWnd, LPARAM lParam)
 {
-    HWND hWnd = ::FindWindow(MPC_WND_CLASS_NAME, nullptr);
-    if (!hWnd) {
-        return nullptr;
+    wchar_t className[64] = {};
+    if (!GetClassNameW(hWnd, className, _countof(className)) || wcscmp(className, MPC_WND_CLASS_NAME) != 0) {
+        return TRUE;
     }
 
+    auto* instances = reinterpret_cast<std::vector<OtherInstance>*>(lParam);
+    DWORD pid = 0;
+    GetWindowThreadProcessId(hWnd, &pid);
+    for (const auto& instance : *instances) {
+        if (instance.pid == pid) {
+            return TRUE; // one main window per instance
+        }
+    }
+
+    OtherInstance info{};
+    info.hWnd = hWnd;
+    info.pid = pid;
+
+    wchar_t title[512] = {};
+    GetWindowTextW(hWnd, title, _countof(title));
+    info.title = title[0] ? title : L"MPC-HC";
+
+    DWORD_PTR result = 0;
+    if (s_uInstanceInfoMsg && SendMessageTimeoutW(hWnd, s_uInstanceInfoMsg, 0, 0,
+            SMTO_ABORTIFHUNG | SMTO_BLOCK, 1000, &result) && result > 0) {
+        info.preset = static_cast<int>(result) - 1;
+    } else {
+        info.preset = -1;
+    }
+
+    instances->push_back(info);
+    return TRUE;
+}
+
+static void LoadLanguageForRedirectDialog(CMPlayerCApp* pApp)
+{
+    // The chooser is shown before LoadSettings(); load the configured interface
+    // language first so that its dialog template and strings are localized.
+    // Mirrors the language block at the start of CAppSettings::LoadSettings().
+    static bool loaded = false;
+    if (loaded || !pApp) {
+        return;
+    }
+    loaded = true;
+
+    LANGID language = static_cast<LANGID>(pApp->GetProfileInt(IDS_R_SETTINGS, IDS_RS_LANGUAGE, -1));
+    if (language == LANGID(-1)) {
+        Translations::SetDefaultLanguage();
+    } else if (language != 0) {
+        if (language <= 23) {
+            Translations::SetDefaultLanguage();
+        } else {
+            Translations::SetLanguage(language, false);
+        }
+    }
+}
+
+static int GetPresetSortKey(int preset)
+{
+    return preset > 0 ? preset : (preset == 0 ? 100 : 101);
+}
+
+void CMPlayerCApp::PrepareTargetWindow(HWND hWnd)
+{
     DWORD dwProcessId = 0;
     if (GetWindowThreadProcessId(hWnd, &dwProcessId) && dwProcessId) {
         VERIFY(AllowSetForegroundWindow(dwProcessId));
@@ -1536,16 +1606,76 @@ HWND CMPlayerCApp::FindOtherInstance()
        ) {
         ShowWindow(hWnd, SW_RESTORE);
     }
-
-    return hWnd;
 }
 
 CMPlayerCApp::RedirectResult CMPlayerCApp::RedirectToOtherInstance()
 {
-    HWND hWnd = FindOtherInstance();
-    if (!hWnd) {
+    std::vector<OtherInstance> instances;
+    EnumWindows(EnumOtherInstancesProc, reinterpret_cast<LPARAM>(&instances));
+    if (instances.empty()) {
         return RedirectResult::OpenNormally;
     }
+
+    const int requestedPreset = (m_s->iWindowPresetCmd >= 1 && m_s->iWindowPresetCmd <= 9) ? m_s->iWindowPresetCmd : 0;
+    if (requestedPreset > 0) {
+        std::vector<OtherInstance> matching;
+        for (const auto& instance : instances) {
+            if (instance.preset == requestedPreset) {
+                matching.push_back(instance);
+            }
+        }
+        if (matching.empty()) {
+            // No instance uses the requested preset: start a new one in that slot.
+            return RedirectResult::OpenNewInstance;
+        }
+        instances.swap(matching);
+    }
+
+    HWND hWnd = nullptr;
+    if (instances.size() == 1) {
+        hWnd = instances[0].hWnd;
+    } else {
+        std::sort(instances.begin(), instances.end(), [](const OtherInstance& a, const OtherInstance& b) {
+            const int pa = GetPresetSortKey(a.preset);
+            const int pb = GetPresetSortKey(b.preset);
+            if (pa != pb) {
+                return pa < pb;
+            }
+            const int cmp = a.title.CompareNoCase(b.title);
+            if (cmp != 0) {
+                return cmp < 0;
+            }
+            return a.pid < b.pid;
+        });
+
+        LoadLanguageForRedirectDialog(this);
+
+        std::vector<InstanceChooserEntry> entries;
+        entries.reserve(instances.size());
+        for (const auto& instance : instances) {
+            InstanceChooserEntry entry;
+            entry.hWnd = instance.hWnd;
+            entry.title = instance.title;
+            entry.preset = instance.preset;
+            entries.push_back(entry);
+        }
+
+        CInstanceChooserDlg dlg(entries);
+        INT_PTR result = IDCANCEL;
+        try {
+            result = dlg.DoModal();
+        } catch (CException* e) {
+            e->Delete();
+            result = IDCANCEL;
+        }
+        if (result != IDOK || !dlg.GetSelectedWindow()) {
+            // the user did not choose a window: just close this process
+            return RedirectResult::ExitSilently;
+        }
+        hWnd = dlg.GetSelectedWindow();
+    }
+
+    PrepareTargetWindow(hWnd);
     if (SendCommandLine(hWnd)) {
         return RedirectResult::Redirected;
     }
@@ -1568,12 +1698,11 @@ CMPlayerCApp::RedirectResult CMPlayerCApp::RedirectToOtherInstance()
     mutexRecovery.Create(nullptr, FALSE, MPC_RECOVERY_MUTEX_NAME);
     const bool bOwnsRecovery = (GetLastError() != ERROR_ALREADY_EXISTS);
 
-    auto retry = [this]() -> int {
-        HWND hRetry = FindOtherInstance();
-        if (!hRetry) { // it exited while we were waiting
+    auto retry = [this, hWnd]() -> int {
+        if (!IsWindow(hWnd)) { // it exited while we were waiting
             return IDABORT;
         }
-        return SendCommandLine(hRetry) ? IDOK : 0;
+        return SendCommandLine(hWnd) ? IDOK : 0;
     };
 
     if (!bOwnsRecovery) {
@@ -1607,8 +1736,7 @@ CMPlayerCApp::RedirectResult CMPlayerCApp::RedirectToOtherInstance()
     // Still not responding. Ask before killing anything: from the outside a deadlocked
     // instance is indistinguishable from one blocked on a slow share.
     if (AfxMessageBox(ResStr(IDS_REDIRECT_HUNG_INSTANCE), MB_YESNO | MB_ICONEXCLAMATION) == IDYES) {
-        hWnd = FindOtherInstance();
-        if (!hWnd) {
+        if (!IsWindow(hWnd)) {
             return RedirectResult::OpenNormally;
         }
         if (SendCommandLine(hWnd)) { // it may have recovered while the prompt was up
@@ -2342,14 +2470,14 @@ BOOL CMPlayerCApp::InitInstance()
             }
 
             const RedirectResult result = RedirectToOtherInstance();
-            if (result != RedirectResult::OpenNormally) {
+            if (result != RedirectResult::OpenNormally && result != RedirectResult::OpenNewInstance) {
                 m_mutexOneInstance.Close();
                 return FALSE;
             }
             // We are going to become an instance ourselves, so take ownership back. A process
             // starting behind us then waits for our window instead of racing its creation.
             WaitForSingleObject(m_mutexOneInstance.m_h, 0);
-            if ((m_s->nCLSwitches & CLSW_ADD)) {
+            if (result != RedirectResult::OpenNewInstance && (m_s->nCLSwitches & CLSW_ADD)) {
                 ASSERT(FALSE);
                 return FALSE; // don't open new instance if the redirect failed
             }

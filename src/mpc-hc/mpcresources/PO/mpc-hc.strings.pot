@@ -4,7 +4,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: MPC-HC\n"
-"POT-Creation-Date: 2026-12-16 06:29:00+0000\n"
+"POT-Creation-Date: 2026-12-16 13:43:17+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2330,6 +2330,10 @@ msgstr ""
 
 msgctxt "IDS_AG_BOSS_KEY"
 msgid "Boss key"
+msgstr ""
+
+msgctxt "IDS_AG_BOSS_KEY_RESTORE"
+msgid "Boss key restore"
 msgstr ""
 
 msgctxt "IDS_MPLAYERC_77"
@@ -5134,6 +5138,18 @@ msgid ""
 "Click Yes to close it and continue in this window. Any settings and history it has not yet saved will be lost.\n"
 "\n"
 "Click No to open a new window and leave it running."
+msgstr ""
+
+msgctxt "IDS_INSTANCE_CHOOSER_PRESET"
+msgid "Preset %d"
+msgstr ""
+
+msgctxt "IDS_INSTANCE_CHOOSER_NO_PRESET"
+msgid "No preset"
+msgstr ""
+
+msgctxt "IDS_INSTANCE_CHOOSER_UNKNOWN_PRESET"
+msgid "Preset unknown"
 msgstr ""
 
 msgctxt "IDS_PPAGEADVANCED_NEXT_FILE_SORT_BY_DATE"

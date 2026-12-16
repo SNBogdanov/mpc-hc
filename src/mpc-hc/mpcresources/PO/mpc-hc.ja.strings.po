@@ -2437,6 +2437,10 @@ msgctxt "IDS_AG_BOSS_KEY"
 msgid "Boss key"
 msgstr "ボス キー"
 
+msgctxt "IDS_AG_BOSS_KEY_RESTORE"
+msgid "Boss key restore"
+msgstr ""
+
 msgctxt "IDS_MPLAYERC_77"
 msgid "Player Menu"
 msgstr "プレーヤー メニュー"
@@ -5327,6 +5331,18 @@ msgstr ""
 "［はい］をクリックすると、応答していない MPC-HC を閉じて、このウィンドウで処理を続行します。まだ保存されていない設定や履歴は失われます。\n"
 "\n"
 "［いいえ］をクリックすると、新規ウィンドウを開き、応答していない MPC-HC はそのまま実行し続けます。"
+
+msgctxt "IDS_INSTANCE_CHOOSER_PRESET"
+msgid "Preset %d"
+msgstr ""
+
+msgctxt "IDS_INSTANCE_CHOOSER_NO_PRESET"
+msgid "No preset"
+msgstr ""
+
+msgctxt "IDS_INSTANCE_CHOOSER_UNKNOWN_PRESET"
+msgid "Preset unknown"
+msgstr ""
 
 msgctxt "IDS_PPAGEADVANCED_NEXT_FILE_SORT_BY_DATE"
 msgid ""

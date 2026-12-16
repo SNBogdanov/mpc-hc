@@ -7,6 +7,11 @@ Changes in this fork of MPC-HC (`SNBogdanov/mpc-hc`) relative to upstream
 
 ### Added
 
+- Global boss keys: Options -> Keys -> "Global Boss Keys" makes the boss key
+  and the new "Boss key restore" shortcut work while another application is
+  active and in every running MPC-HC instance. The boss key hides and pauses
+  the player, remembering its fullscreen or windowed mode; "Boss key restore"
+  returns it to that mode and resumes playback if it was playing.
 - Optional forced 1x playback for 50-60 fps videos: the advanced setting
   "Force 1x playback for 50-60 fps videos" plays such files at normal speed,
   locks speed changes while they play and restores the previous speed for the

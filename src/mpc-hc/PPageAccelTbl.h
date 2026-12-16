@@ -72,6 +72,7 @@ private:
     CMPCThemeEdit filterEdit;
     UINT_PTR m_nStatusTimerID, filterTimerID;
     BOOL m_fGlobalMedia;
+    BOOL m_fGlobalBossKey;
 
     static CString MakeAccelModLabel(BYTE fVirt);
     static CString MakeAccelShortcutLabel(const ACCEL& a);

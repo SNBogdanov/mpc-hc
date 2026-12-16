@@ -2511,6 +2511,10 @@ msgctxt "IDS_AG_BOSS_KEY"
 msgid "Boss key"
 msgstr "Cheftaste"
 
+msgctxt "IDS_AG_BOSS_KEY_RESTORE"
+msgid "Boss key restore"
+msgstr ""
+
 msgctxt "IDS_MPLAYERC_77"
 msgid "Player Menu"
 msgstr "Player-Kontextmenü (reduziert)"
@@ -5475,6 +5479,18 @@ msgstr ""
 "Auf \"Ja\" klicken, um sie zu schließen und in diesem Fenster fortzufahren. Alle Einstellungen und der Verlauf, die noch nicht gespeichert wurden, gehen dabei verloren.\n"
 "\n"
 "Auf \"Nein\" klicken, um ein neues Fenster zu öffnen und die Instanz weiterlaufen zu lassen."
+
+msgctxt "IDS_INSTANCE_CHOOSER_PRESET"
+msgid "Preset %d"
+msgstr ""
+
+msgctxt "IDS_INSTANCE_CHOOSER_NO_PRESET"
+msgid "No preset"
+msgstr ""
+
+msgctxt "IDS_INSTANCE_CHOOSER_UNKNOWN_PRESET"
+msgid "Preset unknown"
+msgstr ""
 
 msgctxt "IDS_PPAGEADVANCED_NEXT_FILE_SORT_BY_DATE"
 msgid ""
