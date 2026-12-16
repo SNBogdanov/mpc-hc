@@ -178,6 +178,7 @@ public:
     void SetFirstSelected();
     void SetFirst();
     void SetLast();
+    void SetCurrentIndex(int i);
     void EnsureCurrentVisible();
     void SetCurValid(bool fValid);
     void SetCurLabel(CString label);

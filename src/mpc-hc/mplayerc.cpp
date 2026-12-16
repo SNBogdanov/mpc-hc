@@ -2484,6 +2484,20 @@ BOOL CMPlayerCApp::InitInstance()
         }
     }
 
+    // A new instance has no running player to append to: drop /add from the command line
+    // so the passed files open as a new playlist instead of being appended to a restored one.
+    if (m_s->nCLSwitches & CLSW_ADD) {
+        POSITION posAdd = m_cmdln.GetHeadPosition();
+        while (posAdd) {
+            POSITION cur = posAdd;
+            const CString& param = m_cmdln.GetNext(posAdd);
+            if (param.GetLength() > 1 && (param[0] == '-' || param[0] == '/') && param.Mid(1).CompareNoCase(_T("add")) == 0) {
+                m_cmdln.RemoveAt(cur);
+            }
+        }
+        m_s->nCLSwitches &= ~CLSW_ADD;
+    }
+
     if (!IsIniValid()) {
         CRegKey key;
         if (ERROR_SUCCESS == key.Create(HKEY_CURRENT_USER, _T("Software\\MPC-HC\\MPC-HC"))) {

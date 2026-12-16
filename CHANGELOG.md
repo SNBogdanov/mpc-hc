@@ -37,6 +37,13 @@ Changes in this fork of MPC-HC (`SNBogdanov/mpc-hc`) relative to upstream
 
 ### Fixed
 
+- `/add /play` on a playlist with loaded media now just appends the new items
+  and keeps the current item playing (`/play` resumes it if paused or stopped)
+  instead of jumping to the first or last item of the added list. The first
+  added item is started only when nothing is loaded.
+- A newly started instance (no running player or no window with the requested
+  `/windowpreset:N`) opens `/add` files as a new playlist instead of appending
+  them to the restored one.
 - A repeated playlist whose every item is unopenable no longer loops through the
   list indefinitely. (`d48d02707`)
 - The seek bar, OSD and LCD ranges use the graph's own duration again; the

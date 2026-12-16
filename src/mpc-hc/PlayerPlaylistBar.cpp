@@ -1697,6 +1697,22 @@ void CPlayerPlaylistBar::SetLast()
     EnsureVisible(pos);
 }
 
+void CPlayerPlaylistBar::SetCurrentIndex(int i)
+{
+    POSITION oldPos = m_pl.GetPos();
+    POSITION pos = FindPos(i);
+    if (!pos) {
+        return;
+    }
+    InvalidatePlayingItem(oldPos, pos);
+    m_pl.SetPos(pos);
+    const int item = FindItem(pos);
+    if (item >= 0) {
+        m_list.SetItemState(item, LVIS_SELECTED | LVIS_FOCUSED, LVIS_SELECTED | LVIS_FOCUSED);
+    }
+    EnsureVisible(pos);
+}
+
 void CPlayerPlaylistBar::SetCurValid(bool fValid)
 {
     POSITION pos = m_pl.GetPos();

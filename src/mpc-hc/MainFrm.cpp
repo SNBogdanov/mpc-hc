@@ -6091,15 +6091,29 @@ void CMainFrame::ProcessCommandLine(CAtlList<CString>& cmdln, ULONGLONG tArrived
                 applyRandomizeSwitch();
 
                 if (s.nCLSwitches & (CLSW_OPEN | CLSW_PLAY)) {
-                    m_wndPlaylistBar.SetLast();
-                    if ((s.nCLSwitches & CLSW_STARTVALID) && s.rtStart > 0 || s.abRepeat) {
-                        m_reloadFilename = m_wndPlaylistBar.GetCurFileName();
-                        m_rtReloadPos = s.rtStart;
-                        reloadABRepeat = s.abRepeat;
-                        m_iReloadAudioIdx = -1;
-                        m_iReloadSubIdx = -1;
+                    if (GetLoadState() == MLS::LOADED) {
+                        // /add only appends: keep the current item playing. /play resumes the
+                        // current playback if it is paused or stopped instead of jumping to
+                        // the newly added items.
+                        if ((s.nCLSwitches & CLSW_PLAY) && GetMediaState() != State_Running) {
+                            PostMessage(WM_COMMAND, ID_PLAY_PLAY);
+                        }
+                    } else {
+                        // nothing is loaded: start the first item of the newly added list
+                        if (bRandomize) {
+                            m_wndPlaylistBar.SetLast();
+                        } else {
+                            m_wndPlaylistBar.SetCurrentIndex(m_nLastAppendSelectionIndex);
+                        }
+                        if ((s.nCLSwitches & CLSW_STARTVALID) && s.rtStart > 0 || s.abRepeat) {
+                            m_reloadFilename = m_wndPlaylistBar.GetCurFileName();
+                            m_rtReloadPos = s.rtStart;
+                            reloadABRepeat = s.abRepeat;
+                            m_iReloadAudioIdx = -1;
+                            m_iReloadSubIdx = -1;
+                        }
+                        PostMessage(WM_MPC_OPENCURPLAYLIST, 0, 0);
                     }
-                    PostMessage(WM_MPC_OPENCURPLAYLIST, 0, 0);
                 }
 
                 // Done last so that it does not interfere with the item selected above. Sorting only moves
