@@ -224,6 +224,40 @@ namespace {
         const COPYDATASTRUCT* cds;
     };
 
+    void ForceForegroundWindow(HWND hWnd)
+    {
+        if (!hWnd || !::IsWindow(hWnd)) {
+            return;
+        }
+
+        HWND hForeground = ::GetForegroundWindow();
+        if (hForeground == hWnd) {
+            return;
+        }
+
+        // A background process is not allowed to steal the foreground. Attach to the
+        // current foreground thread's input queue, activate our window while attached,
+        // then detach again.
+        const DWORD foregroundThread = hForeground ? ::GetWindowThreadProcessId(hForeground, nullptr) : 0;
+        const DWORD thisThread = ::GetCurrentThreadId();
+        bool attached = false;
+        if (foregroundThread && foregroundThread != thisThread) {
+            attached = ::AttachThreadInput(thisThread, foregroundThread, TRUE) != FALSE;
+        }
+
+        ::BringWindowToTop(hWnd);
+        ::SetForegroundWindow(hWnd);
+        ::SetFocus(hWnd);
+
+        if (attached) {
+            ::AttachThreadInput(thisThread, foregroundThread, FALSE);
+        }
+
+        if (::GetForegroundWindow() != hWnd) {
+            ::SwitchToThisWindow(hWnd, TRUE);
+        }
+    }
+
     BOOL CALLBACK EnumBossKeyNotifyProc(HWND hWnd, LPARAM lParam)
     {
         wchar_t className[64] = {};
@@ -5330,9 +5364,7 @@ void CMainFrame::OnBossKeyRestore()
         }
     }
 
-    if (!::SetForegroundWindow(m_hWnd)) {
-        ::SwitchToThisWindow(m_hWnd, TRUE);
-    }
+    ForceForegroundWindow(m_hWnd);
     if (bWasPlaying) {
         SendMessage(WM_COMMAND, ID_PLAY_PLAY);
     }

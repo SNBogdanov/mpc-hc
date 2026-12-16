@@ -37,6 +37,9 @@ Changes in this fork of MPC-HC (`SNBogdanov/mpc-hc`) relative to upstream
 
 ### Fixed
 
+- Boss key restore now brings the restored window (fullscreen or windowed) to
+  the foreground and gives it keyboard focus, including when another
+  application was active when the restore key was pressed.
 - `/add /play` on a playlist with loaded media now just appends the new items
   and keeps the current item playing (`/play` resumes it if paused or stopped)
   instead of jumping to the first or last item of the added list. The first
