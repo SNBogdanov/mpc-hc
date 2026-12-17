@@ -37,6 +37,9 @@ Changes in this fork of MPC-HC (`SNBogdanov/mpc-hc`) relative to upstream
 
 ### Fixed
 
+- Editing the extension list of an enabled format category (e.g. Playlist) now
+  registers all extensions in the edited list and removes the stale "Play" /
+  "Add to MPC-HC playlist" registrations of extensions dropped from the list.
 - Boss key restore now brings the restored window (fullscreen or windowed) to
   the foreground and gives it keyboard focus, including when another
   application was active when the restore key was pressed.

@@ -54,6 +54,7 @@ private:
     bool m_bFileExtChanged;
     CMediaFormats m_mf;
     bool m_bHaveRegisteredCategory;
+    CAtlList<CString> m_removedExts;
 
     enum { COL_CATEGORY };
 
@@ -61,6 +62,7 @@ private:
     void SetCheckedMediaCategory(int iItem, int fChecked);
 
     void UpdateMediaCategoryState(int iItem);
+    void TrackRemovedExtensions(const CMediaFormatCategory& mfc, CString newExts);
 
     bool IsNeededIconsLib();
 

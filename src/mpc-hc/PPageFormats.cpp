@@ -132,6 +132,7 @@ void CPPageFormats::LoadSettings()
 {
     m_bFileExtChanged = false;
     m_bHaveRegisteredCategory = false;
+    m_removedExts.RemoveAll();
 
     bool hasEnqueueContext = false;
 
@@ -253,9 +254,21 @@ BOOL CPPageFormats::OnApply()
         int iSelectedItem = m_list.GetSelectionMark();
         if (iSelectedItem >= 0) {
             DWORD_PTR i = m_list.GetItemData(iSelectedItem);
-
-            m_mf[i].SetExts(m_exts);
-            m_exts = m_mf[i].GetExtsWithPeriod();
+            CMediaFormatCategory& mfc = m_mf[i];
+            const CString oldExts = mfc.GetExts();
+            TrackRemovedExtensions(mfc, m_exts);
+            mfc.SetExts(m_exts);
+            if (mfc.GetExts().CompareNoCase(oldExts) != 0) {
+                // the list was edited in the text box without pressing Set
+                m_bFileExtChanged = true;
+                CString label;
+                label.Format(_T("%s (%s)"), mfc.GetDescription().GetString(), mfc.GetExts().GetString());
+                m_list.SetItemText(iSelectedItem, COL_CATEGORY, label);
+                if (IsCheckedMediaCategory(iSelectedItem) != 0) {
+                    SetCheckedMediaCategory(iSelectedItem, 1);
+                }
+            }
+            m_exts = mfc.GetExtsWithPeriod();
             UpdateData(FALSE);
         }
 
@@ -284,6 +297,30 @@ BOOL CPPageFormats::OnApply()
             }
 
             m_bFileExtChanged = false;
+        }
+
+        // Drop stale ProgID registrations for extensions removed from a category
+        if (!m_removedExts.IsEmpty()) {
+            POSITION rpos = m_removedExts.GetHeadPosition();
+            while (rpos) {
+                const CString ext = m_removedExts.GetNext(rpos);
+                bool stillUsed = false;
+                for (int i = 0, cnt = (int)m_mf.GetCount(); i < cnt && !stillUsed; i++) {
+                    CAtlList<CString> exts;
+                    ExplodeMin(m_mf[i].GetExtsWithPeriod(), exts, ' ');
+                    POSITION pos = exts.GetHeadPosition();
+                    while (pos) {
+                        if (exts.GetNext(pos).CompareNoCase(ext) == 0) {
+                            stillUsed = true;
+                            break;
+                        }
+                    }
+                }
+                if (!stillUsed) {
+                    s.fileAssoc.Register(ext, CString(), false, false, false);
+                }
+            }
+            m_removedExts.RemoveAll();
         }
 
         s.fileAssoc.RegisterFolderContextMenuEntries(!!m_fContextDir.GetCheck());
@@ -428,6 +465,36 @@ void CPPageFormats::OnBnRunAsAdmin()
     LoadSettings();
 }
 
+void CPPageFormats::TrackRemovedExtensions(const CMediaFormatCategory& mfc, CString newExts)
+{
+    newExts.Remove(_T('.'));
+    CAtlList<CString> oldList, newList;
+    ExplodeMin(mfc.GetExts(), oldList, ' ');
+    ExplodeMin(newExts, newList, ' ');
+
+    POSITION pos = oldList.GetHeadPosition();
+    while (pos) {
+        CString ext = oldList.GetNext(pos);
+        ext.MakeLower();
+        bool stillUsed = false;
+        POSITION npos = newList.GetHeadPosition();
+        while (npos) {
+            CString next = newList.GetNext(npos);
+            next.MakeLower();
+            if (next == ext) {
+                stillUsed = true;
+                break;
+            }
+        }
+        if (!stillUsed) {
+            CString dotted = _T(".") + ext;
+            if (m_removedExts.Find(dotted) == nullptr) {
+                m_removedExts.AddTail(dotted);
+            }
+        }
+    }
+}
+
 void CPPageFormats::OnBnClickedResetExtensionsList()
 {
     int iItem = m_list.GetSelectionMark();
@@ -435,7 +502,9 @@ void CPPageFormats::OnBnClickedResetExtensionsList()
     if (iItem >= 0) {
         DWORD_PTR i = m_list.GetItemData(iItem);
         CMediaFormatCategory& mfc = m_mf[i];
+        const int oldChecked = IsCheckedMediaCategory(iItem);
 
+        TrackRemovedExtensions(mfc, mfc.GetBackupExtsWithPeriod());
         mfc.RestoreDefaultExts();
         m_exts = mfc.GetExtsWithPeriod();
 
@@ -443,7 +512,11 @@ void CPPageFormats::OnBnClickedResetExtensionsList()
         label.Format(_T("%s (%s)"), mfc.GetDescription().GetString(), mfc.GetExts().GetString());
         m_list.SetItemText(iItem, COL_CATEGORY, label);
 
-        UpdateMediaCategoryState(iItem);
+        if (oldChecked != 0) {
+            SetCheckedMediaCategory(iItem, 1);
+        } else {
+            UpdateMediaCategoryState(iItem);
+        }
         UpdateData(FALSE);
 
         OnFilesAssocModified();
@@ -459,7 +532,9 @@ void CPPageFormats::OnBnClickedSetExtensionsList()
     if (iItem >= 0) {
         DWORD_PTR i = m_list.GetItemData(iItem);
         CMediaFormatCategory& mfc = m_mf[i];
+        const int oldChecked = IsCheckedMediaCategory(iItem);
 
+        TrackRemovedExtensions(mfc, m_exts);
         mfc.SetExts(m_exts);
         m_exts = mfc.GetExtsWithPeriod();
 
@@ -467,7 +542,11 @@ void CPPageFormats::OnBnClickedSetExtensionsList()
         label.Format(_T("%s (%s)"), mfc.GetDescription().GetString(), mfc.GetExts().GetString());
         m_list.SetItemText(iItem, COL_CATEGORY, label);
 
-        UpdateMediaCategoryState(iItem);
+        if (oldChecked != 0) {
+            SetCheckedMediaCategory(iItem, 1);
+        } else {
+            UpdateMediaCategoryState(iItem);
+        }
         UpdateData(FALSE);
 
         OnFilesAssocModified();
