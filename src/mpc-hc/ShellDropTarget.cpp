@@ -88,9 +88,12 @@ static void SortByPath(CAtlList<CString>& files)
 // With multiple instances allowed, a selection opened while this instance is busy gets a
 // window of its own, which is what the command line path gave it before the drop target
 // existed. It is one process for the whole selection, not one per file.
-static bool LaunchNewInstance(const CAtlList<CString>& files)
+static bool LaunchInstanceWithFiles(const CAtlList<CString>& files, LPCWSTR prefix)
 {
     CString args;
+    if (prefix && *prefix) {
+        args = prefix;
+    }
     POSITION pos = files.GetHeadPosition();
     while (pos) {
         if (!args.IsEmpty()) {
@@ -108,6 +111,27 @@ static bool LaunchNewInstance(const CAtlList<CString>& files)
     sei.lpParameters = args;
     sei.nShow = SW_SHOWNORMAL;
     return !!ShellExecuteEx(&sei);
+}
+
+static bool LaunchNewInstance(const CAtlList<CString>& files)
+{
+    return LaunchInstanceWithFiles(files, nullptr);
+}
+
+static BOOL CALLBACK CountMPCWindowsProc(HWND hWnd, LPARAM lParam)
+{
+    wchar_t className[64] = {};
+    if (GetClassNameW(hWnd, className, _countof(className)) && wcscmp(className, MPC_WND_CLASS_NAME) == 0) {
+        ++*reinterpret_cast<int*>(lParam);
+    }
+    return TRUE;
+}
+
+static int CountRunningInstances()
+{
+    int count = 0;
+    EnumWindows(CountMPCWindowsProc, reinterpret_cast<LPARAM>(&count));
+    return count;
 }
 
 // CShellDropTarget
@@ -192,6 +216,20 @@ STDMETHODIMP CShellDropTarget::Drop(IDataObject* pDataObj, DWORD, POINTL, DWORD*
     }
 
     const CAppSettings& s = AfxGetAppSettings();
+    const bool bMultipleInstances = CountRunningInstances() > 1;
+
+    // The context menu reaches the COM drop target directly, bypassing the command
+    // line redirect. With several players open, start a normal /add (or open) process
+    // instead so it shows the same instance chooser as the command line does.
+    if (m_bAppend && bMultipleInstances && LaunchInstanceWithFiles(files, _T("/add"))) {
+        *pdwEffect = DROPEFFECT_COPY;
+        return S_OK;
+    }
+    if (!m_bAppend && !s.GetAllowMultiInst() && bMultipleInstances && LaunchInstanceWithFiles(files, nullptr)) {
+        *pdwEffect = DROPEFFECT_COPY;
+        return S_OK;
+    }
+
     if (!m_bAppend && s.GetAllowMultiInst() && m_pMainFrame->GetLoadState() != MLS::CLOSED
             && LaunchNewInstance(files)) {
         *pdwEffect = DROPEFFECT_COPY;

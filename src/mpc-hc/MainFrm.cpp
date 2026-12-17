@@ -230,31 +230,36 @@ namespace {
             return;
         }
 
-        HWND hForeground = ::GetForegroundWindow();
-        if (hForeground == hWnd) {
+        if (::GetForegroundWindow() == hWnd) {
             return;
         }
 
-        // A background process is not allowed to steal the foreground. Attach to the
-        // current foreground thread's input queue, activate our window while attached,
-        // then detach again.
-        const DWORD foregroundThread = hForeground ? ::GetWindowThreadProcessId(hForeground, nullptr) : 0;
-        const DWORD thisThread = ::GetCurrentThreadId();
-        bool attached = false;
-        if (foregroundThread && foregroundThread != thisThread) {
-            attached = ::AttachThreadInput(thisThread, foregroundThread, TRUE) != FALSE;
-        }
+        // A background process is not allowed to change the foreground window: Windows
+        // refuses SetForegroundWindow and flashes the taskbar button instead. Injecting
+        // an Alt key press gives the calling process the right to set the foreground.
+        INPUT inputs[2] = {};
+        inputs[0].type = INPUT_KEYBOARD;
+        inputs[0].ki.wVk = VK_MENU;
+        inputs[1].type = INPUT_KEYBOARD;
+        inputs[1].ki.wVk = VK_MENU;
+        inputs[1].ki.dwFlags = KEYEVENTF_KEYUP;
+        ::SendInput(_countof(inputs), inputs, sizeof(INPUT));
 
         ::BringWindowToTop(hWnd);
         ::SetForegroundWindow(hWnd);
-        ::SetFocus(hWnd);
 
-        if (attached) {
-            ::AttachThreadInput(thisThread, foregroundThread, FALSE);
+        if (::GetForegroundWindow() == hWnd) {
+            ::SetFocus(hWnd);
+            return;
         }
 
-        if (::GetForegroundWindow() != hWnd) {
-            ::SwitchToThisWindow(hWnd, TRUE);
+        // Fallback for environments where the synthetic input was blocked (e.g. a
+        // higher-integrity foreground window).
+        ::AllowSetForegroundWindow(ASFW_ANY);
+        ::BringWindowToTop(hWnd);
+        ::SetForegroundWindow(hWnd);
+        if (::GetForegroundWindow() == hWnd) {
+            ::SetFocus(hWnd);
         }
     }
 

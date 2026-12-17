@@ -40,9 +40,15 @@ Changes in this fork of MPC-HC (`SNBogdanov/mpc-hc`) relative to upstream
 - Editing the extension list of an enabled format category (e.g. Playlist) now
   registers all extensions in the edited list and removes the stale "Play" /
   "Add to MPC-HC playlist" registrations of extensions dropped from the list.
+- "Add to MPC-HC playlist" from the Explorer context menu now shows the
+  running-instance chooser when several players are open, just like running
+  `mpc-hc64.exe /add <file>` from the command line, instead of always appending
+  to the instance that COM happened to activate.
 - Boss key restore now brings the restored window (fullscreen or windowed) to
   the foreground and gives it keyboard focus, including when another
-  application was active when the restore key was pressed.
+  application was active when the restore key was pressed. The activation uses
+  a synthetic Alt key press so Windows permits SetForegroundWindow from a
+  background process instead of flashing the taskbar button.
 - `/add /play` on a playlist with loaded media now just appends the new items
   and keeps the current item playing (`/play` resumes it if paused or stopped)
   instead of jumping to the first or last item of the added list. The first
