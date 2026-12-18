@@ -46,9 +46,12 @@ Changes in this fork of MPC-HC (`SNBogdanov/mpc-hc`) relative to upstream
   to the instance that COM happened to activate.
 - Boss key restore now brings the restored window (fullscreen or windowed) to
   the foreground and gives it keyboard focus, including when another
-  application was active when the restore key was pressed. The activation uses
-  a synthetic Alt key press so Windows permits SetForegroundWindow from a
-  background process instead of flashing the taskbar button.
+  application was active when the restore key was pressed. Activation uses
+  AttachThreadInput (with a temporary foreground lock timeout fallback) instead
+  of injecting a synthetic Alt press, which could open and leave the player's
+  menu bar active, especially when several instances were restored at once; the
+  instances now serialize the activation so only the first restored player takes
+  the foreground.
 - `/add /play` on a playlist with loaded media now just appends the new items
   and keeps the current item playing (`/play` resumes it if paused or stopped)
   instead of jumping to the first or last item of the added list. The first

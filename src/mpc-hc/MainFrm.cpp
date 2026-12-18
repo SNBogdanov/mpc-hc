@@ -224,6 +224,16 @@ namespace {
         const COPYDATASTRUCT* cds;
     };
 
+    bool IsMPCWindow(HWND hWnd)
+    {
+        if (!hWnd) {
+            return false;
+        }
+        wchar_t className[64] = {};
+        return GetClassNameW(hWnd, className, _countof(className)) != 0
+               && wcscmp(className, MPC_WND_CLASS_NAME) == 0;
+    }
+
     void ForceForegroundWindow(HWND hWnd)
     {
         if (!hWnd || !::IsWindow(hWnd)) {
@@ -234,32 +244,71 @@ namespace {
             return;
         }
 
-        // A background process is not allowed to change the foreground window: Windows
-        // refuses SetForegroundWindow and flashes the taskbar button instead. Injecting
-        // an Alt key press gives the calling process the right to set the foreground.
-        INPUT inputs[2] = {};
-        inputs[0].type = INPUT_KEYBOARD;
-        inputs[0].ki.wVk = VK_MENU;
-        inputs[1].type = INPUT_KEYBOARD;
-        inputs[1].ki.wVk = VK_MENU;
-        inputs[1].ki.dwFlags = KEYEVENTF_KEYUP;
-        ::SendInput(_countof(inputs), inputs, sizeof(INPUT));
+        // With several players hidden by the boss key, all of them restore at once.
+        // Serialize the activation and leave the foreground to the first restored player
+        // instead of having the instances fight over it.
+        HANDLE hLock = ::CreateMutexW(nullptr, FALSE, L"Local\\MPC-HC.BossKeyRestore");
+        bool bLocked = false;
+        if (hLock) {
+            const DWORD wait = ::WaitForSingleObject(hLock, 2000);
+            bLocked = (wait == WAIT_OBJECT_0 || wait == WAIT_ABANDONED);
+        }
 
-        ::BringWindowToTop(hWnd);
-        ::SetForegroundWindow(hWnd);
-
-        if (::GetForegroundWindow() == hWnd) {
-            ::SetFocus(hWnd);
+        const HWND hCurrentForeground = ::GetForegroundWindow();
+        if (hCurrentForeground && hCurrentForeground != hWnd && IsMPCWindow(hCurrentForeground)) {
+            if (bLocked) {
+                ::ReleaseMutex(hLock);
+            }
+            if (hLock) {
+                ::CloseHandle(hLock);
+            }
             return;
         }
 
-        // Fallback for environments where the synthetic input was blocked (e.g. a
-        // higher-integrity foreground window).
-        ::AllowSetForegroundWindow(ASFW_ANY);
+        // A background process is not allowed to change the foreground window: Windows
+        // refuses SetForegroundWindow and flashes the taskbar button instead. Attaching
+        // to the foreground thread's input queue grants the right without injecting any
+        // synthetic key press (an injected Alt would open the player's menu bar).
+        const DWORD foregroundThread = hCurrentForeground
+                                       ? ::GetWindowThreadProcessId(hCurrentForeground, nullptr)
+                                       : 0;
+        const DWORD targetThread = ::GetWindowThreadProcessId(hWnd, nullptr);
+        bool bAttached = false;
+        if (foregroundThread && targetThread && foregroundThread != targetThread) {
+            bAttached = ::AttachThreadInput(targetThread, foregroundThread, TRUE) != FALSE;
+        }
+
         ::BringWindowToTop(hWnd);
         ::SetForegroundWindow(hWnd);
+
+        if (bAttached) {
+            ::AttachThreadInput(targetThread, foregroundThread, FALSE);
+        }
+
         if (::GetForegroundWindow() == hWnd) {
             ::SetFocus(hWnd);
+        } else {
+            // AttachThreadInput can be refused (for example when the current foreground
+            // window belongs to a higher-integrity process). Temporarily drop the
+            // foreground lock timeout for this activation attempt and restore it at once.
+            DWORD lockTimeout = 0;
+            if (::SystemParametersInfoW(SPI_GETFOREGROUNDLOCKTIMEOUT, 0, &lockTimeout, 0)) {
+                DWORD zero = 0;
+                ::SystemParametersInfoW(SPI_SETFOREGROUNDLOCKTIMEOUT, 0, &zero, SPIF_SENDCHANGE);
+                ::BringWindowToTop(hWnd);
+                ::SetForegroundWindow(hWnd);
+                ::SystemParametersInfoW(SPI_SETFOREGROUNDLOCKTIMEOUT, 0, &lockTimeout, SPIF_SENDCHANGE);
+                if (::GetForegroundWindow() == hWnd) {
+                    ::SetFocus(hWnd);
+                }
+            }
+        }
+
+        if (bLocked) {
+            ::ReleaseMutex(hLock);
+        }
+        if (hLock) {
+            ::CloseHandle(hLock);
         }
     }
 
